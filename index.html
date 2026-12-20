@@ -946,18 +946,38 @@ function reportModel(r){
       return "직전 라운드("+rec[0].date+" "+rec[0].course+" "+z.strokes+"타) 대비 "+(d>0?"+":"")+d+"타"})():null
   ]);
 
-  push("Ⅲ. 스코어 구성",[
+  const resName=o=>o==null?"":o<=-2?"이글↓":o===-1?"버디":o===0?"파":o===1?"보기":o===2?"더블":o===3?"트리플":"+"+o;
+  const ovTxt=o=>o==null?"":(o>0?"+"+o:o===0?"0":String(o));
+  function nineTbl(from,to,lab){
+    const hs=[];for(let h=from;h<=to;h++)hs.push(h);
+    const head=[lab].concat(hs.map(String)).concat([from===1?"OUT":"IN"]);
+    const pr=hs.map(h=>parOf(r,h)), pSum=pr.reduce((m,v)=>m+v,0);
+    const sv=hs.map(h=>{const e=p.holes[h];return (e&&e.over!=null)?parOf(r,h)+e.over:null});
+    const sSum=sv.reduce((m,v)=>m+(v||0),0), any=sv.some(v=>v!=null);
+    return {head:head,rows:[
+      ["Par"].concat(pr.map(String)).concat([String(pSum)]),
+      ["타수"].concat(sv.map(v=>v==null?"-":String(v))).concat([any?String(sSum):"-"]),
+      ["오버"].concat(hs.map(h=>{const e=p.holes[h];return e?ovTxt(e.over):""})).concat([any?ovTxt(sSum-pSum):""]),
+      ["결과"].concat(hs.map(h=>{const e=p.holes[h];return e?resName(e.over):""})).concat([""])
+    ]};
+  }
+  push("Ⅲ. 홀별 타수",[
+    "홀마다 Par · 실제 타수 · 오버(파 0, 보기 +1, 더블 +2) · 결과를 함께 표기",
+    "플레이 순서는 "+r.start+"번 홀 시작이며, 표는 코스 홀 번호 순서"
+  ],[nineTbl(1,9,"전반"),nineTbl(10,18,"후반")]);
+
+  push("Ⅳ. 스코어 구성",[
     "파 이상 "+(a.pars+a.birdie)+"홀"+(a.birdie?" (버디 "+a.birdie+")":"")+" / 보기 "+a.bog+"홀 / 더블 "+a.dbl+"홀 / 트리플 이상 "+a.tri+"홀",
     "더블 이상 "+dp+"홀 — 목표 4홀 이하"+(dp>4?" ("+(dp-4)+"홀 초과)":" (충족)"),
     cum.dpAvg!=null?"누적 평균 더블 이상 "+fmt1(cum.dpAvg)+"홀 — 이번 라운드는 "+(dp>cum.dpAvg?"많음":dp<cum.dpAvg?"적음":"평균 수준"):null
   ]);
 
-  push("Ⅳ. Par별 오버", [], {
+  push("Ⅴ. Par별 오버", [], {
     head:["구분","홀 수","오버","홀당","전체 누적 홀당"],
     rows:perPar.map(o=>["Par"+o.n+(worstPar&&o.n===worstPar.n&&perPar.length>1?" ←최대 누수":""),o.c+"홀",fmtOver(o.t),fmt2(o.avg),fmt2(o.cAvg)])
   });
 
-  push("Ⅴ. 세부 지표",[
+  push("Ⅵ. 세부 지표",[
     "페어웨이 "+((a.fwO+a.fwX)?a.fwO+"/"+(a.fwO+a.fwX)+" ("+a.fwPct+"%)":"기록 없음"),
     "퍼트 "+(a.puttN?a.putts+"개 (기록 "+a.puttN+"홀 / "+a.played+"홀) · 3퍼트 "+a.p3putt+"홀":"기록 없음"),
     "벌타 "+a.pen+"개"
@@ -976,9 +996,9 @@ function reportModel(r){
       mi.push("(누적) "+lab+" "+cumMiss.shot[k]+"홀"+(w?" ("+w+")":""))});
     if(cumMiss.mindN)mi.push("(누적) 판단·멘탈 "+cumMiss.mindN+"회 ("+cumMiss.mind.slice(0,3).map(y=>y[0]+" "+y[1]+"회").join(", ")+")");
   }
-  push("Ⅵ. 실수 원인 (샷별)",mi);
+  push("Ⅶ. 실수 원인 (샷별)",mi);
 
-  push("Ⅶ. 전체 라운드 추이","CHART_TREND",[
+  push("Ⅷ. 전체 라운드 추이","CHART_TREND",[
     "기록 라운드 "+cum.n+"회 (18홀 완료 "+cum.full+"회)",
     cum.full?"평균 "+fmt1(cum.avg)+"타 · 최저 "+cum.best+"타 · 최고 "+cum.worst+"타 · 80대 "+cum.sub90+"회":null,
     (cum.last5!=null&&cum.prev!=null)?"최근 5라운드 평균 "+fmt1(cum.last5)+"타 / 그 이전 평균 "+fmt1(cum.prev)+"타 ("+(cum.last5-cum.prev>=0?"+":"")+fmt1(cum.last5-cum.prev)+"타)":null,
@@ -990,7 +1010,7 @@ function reportModel(r){
       String(o.a.pars+o.a.birdie),String(o.a.bog),String(o.a.dbl),String(o.a.tri)])
   });
 
-  push("Ⅷ. 더블 이상 홀과 타수의 관계","CHART_SCATTER",[
+  push("Ⅸ. 더블 이상 홀과 타수의 관계","CHART_SCATTER",[
     "더블 이상 홀 수가 타수를 가장 잘 설명하는 지표",
     "더블 이상 1홀이 줄면 타수도 비슷한 폭으로 줄어듦 — 스윙 교정보다 큰 실수 막기가 먼저",
     "이번 라운드 더블 이상 "+dp+"홀"+(dp>4?" (목표선 4홀 초과)":" (목표선 이내)")
@@ -1005,12 +1025,11 @@ function reportModel(r){
   if(cum.last5!=null&&cum.prev!=null)im.push("(추세) 최근 5라운드 평균이 그 이전보다 "+(cum.last5<cum.prev?fmt1(cum.prev-cum.last5)+"타 개선":fmt1(cum.last5-cum.prev)+"타 악화"));
   im.push("(다음 목표) 더블 이상 "+(dp>4?"4홀 이하":"현 수준 유지")+" — 달성 시 80대 예상");
   if(a.puttN<a.played*0.6)im.push("(기록) 퍼트 기록이 "+a.puttN+"홀뿐. 원인 분석에 한계 — 전 홀 입력 권장");
-  push("Ⅸ. 시사점",im);
+  push("Ⅹ. 시사점",im);
 
   const ms=seq.filter(h=>{const e=p.holes[h];return e&&(e.memo||missShots(e).length||(e.mind||[]).length)});
-  if(ms.length)push("[붙임 1] 이번 라운드 홀별 기록",ms.map(h=>{const e=p.holes[h];const mt=missText(e);
+  if(ms.length)push("[붙임] 이번 라운드 홀별 기록 (실수 · 메모)",ms.map(h=>{const e=p.holes[h];const mt=missText(e);
     return h+"번 (Par"+parOf(r,h)+", "+(e.over!=null?fmtOver(e.over):"-")+") "+[mt,e.memo].filter(Boolean).join(" / ")}));
-  push("[붙임 2] 이번 라운드 홀별 타수",[seq.map(h=>{const e=p.holes[h];return h+":"+(e&&e.over!=null?parOf(r,h)+e.over:"-")}).join(" ")]);
 
   const prevA=rec.length?analyze(rec[0],rec[0].players[0]):null;
   const d=prevA?a.strokes-prevA.strokes:null;
@@ -1042,10 +1061,12 @@ function analysisText(r,short){
   m.sections.forEach(sec=>{
     L.push(sec.h);
     sec.items.forEach(x=>L.push("- "+x));
-    if(sec.table){
-      L.push("  "+sec.table.head.join(" | "));
-      (short?sec.table.rows.slice(-8):sec.table.rows).forEach(row=>L.push("  "+row.join(" | ")));
-    }
+    const tbs=sec.table?(Array.isArray(sec.table)?sec.table:[sec.table]):[];
+    tbs.forEach(tb=>{
+      L.push("  "+tb.head.join(" | "));
+      (short?tb.rows.slice(-8):tb.rows).forEach(row=>L.push("  "+row.join(" | ")));
+      L.push("");
+    });
     L.push("");
   });
   L.push(m.foot);
@@ -1285,13 +1306,14 @@ function wTable(head,rows,ws,sz){
       +row.map((c,i)=>'<w:tc><w:tcPr><w:tcW w:w="'+ws[i]+'" w:type="dxa"/>'
         +(ri%2===1?'<w:shd w:val="clear" w:color="auto" w:fill="F5F8FC"/>':'')
         +'<w:vAlign w:val="center"/></w:tcPr>'
-        +wCellP(c,{jc:(i<2?"left":"right"),sz:sz})+'</w:tc>').join("")+'</w:tr>';
+        +wCellP(c,{jc:(ws.length>=11?(i===0?"left":"center"):(i<2?"left":"right")),sz:sz})+'</w:tc>').join("")+'</w:tr>';
   });
   return x+'</w:tbl>'+wPara("",{after:80,line:60});
 }
 function tblWidths(n){
   if(n===5)return [2200,1300,1500,2000,2600];
   if(n===8)return [1000,2700,1100,1000,900,900,900,1100];
+  if(n===11){const w=[1000];for(let i=0;i<9;i++)w.push(800);w.push(1400);return w}
   const w=Math.floor(9600/n), out=[];
   for(let i=0;i<n;i++)out.push(i===n-1?9600-w*(n-1):w);
   return out;
@@ -1328,7 +1350,8 @@ async function docxReport(r){
       if(rid){figNo++;body+=wImage(rid,CH_W,CH_H,"chart-scatter.png");
         body+=wCaption("[그림 "+figNo+"] 더블 이상 홀 수와 타수의 관계")}
     }
-    if(sec.table)body+=wTable(sec.table.head,sec.table.rows,tblWidths(sec.table.head.length),sec.table.head.length>=8?20:22);
+    const tbs=sec.table?(Array.isArray(sec.table)?sec.table:[sec.table]):[];
+    tbs.forEach(tb=>{body+=wTable(tb.head,tb.rows,tblWidths(tb.head.length),tb.head.length>=10?18:(tb.head.length>=8?20:22))});
     if(sec.h.indexOf("시사점")>=0&&m.concl)body+=wConcl(m.concl);
   }
   body+=wPara(wRun(m.foot,{sz:20,c:"595959"}),{jc:"left",line:280,before:160,ind:400});
