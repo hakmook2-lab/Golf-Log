@@ -1781,7 +1781,9 @@ $("b-share").onclick=async()=>{const r=cur();if(!r)return;
 function go(s){document.querySelectorAll("main section").forEach(x=>x.hidden=x.id!=="scr-"+s);
   document.querySelectorAll("header nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===s?"page":"false"));
   if(s==="hole")renderHole();if(s==="sum")renderSum();if(s==="setup")fillSetup();if(s==="log")renderLog();
-  if(location.hash!=="#"+s)history.replaceState(null,"","#"+s);window.scrollTo(0,0)}
+  /* 샌드박스 미리보기(iframe)에서는 주소 변경이 차단되므로 실패해도 그냥 넘어간다 */
+  if(location.hash!=="#"+s){try{history.replaceState(null,"","#"+s)}catch(e){}}
+  window.scrollTo(0,0)}
 document.querySelectorAll("header nav button").forEach(b=>b.onclick=()=>go(b.dataset.go));
 window.addEventListener("hashchange",()=>{const s=location.hash.slice(1);if(["setup","hole","sum","log"].includes(s))go(s)});
 fillSetup();
