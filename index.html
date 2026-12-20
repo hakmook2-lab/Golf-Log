@@ -922,7 +922,12 @@ function reportModel(r){
   const cumTop=SHOTS.filter(([k])=>cumMiss.shot[k]).sort((x,y)=>cumMiss.shot[y[0]]-cumMiss.shot[x[0]])[0];
   const est=a.strokes-Math.max(0,dp-4);
   const S=[];
-  const push=(h,items,table)=>S.push({h,items:items.filter(Boolean),table:table||null});
+  const push=function(h,b,c,d){
+    let chart=null,items,table;
+    if(typeof b==="string"){chart=b;items=c||[];table=d||null}
+    else{items=b||[];table=c||null}
+    S.push({h,items:items.filter(Boolean),table:table||null,chart:chart});
+  };
 
   push("Ⅰ. 한 줄 결론",[
     a.strokes+"타("+fmtOver(a.over)+"), 목표 89타 대비 "+(a.strokes-89>=0?"+":"")+(a.strokes-89)+"타"+(a.played<18?" ※ "+a.played+"홀만 입력":""),
@@ -973,7 +978,7 @@ function reportModel(r){
   }
   push("Ⅵ. 실수 원인 (샷별)",mi);
 
-  push("Ⅶ. 전체 라운드 추이",[
+  push("Ⅶ. 전체 라운드 추이","CHART_TREND",[
     "기록 라운드 "+cum.n+"회 (18홀 완료 "+cum.full+"회)",
     cum.full?"평균 "+fmt1(cum.avg)+"타 · 최저 "+cum.best+"타 · 최고 "+cum.worst+"타 · 80대 "+cum.sub90+"회":null,
     (cum.last5!=null&&cum.prev!=null)?"최근 5라운드 평균 "+fmt1(cum.last5)+"타 / 그 이전 평균 "+fmt1(cum.prev)+"타 ("+(cum.last5-cum.prev>=0?"+":"")+fmt1(cum.last5-cum.prev)+"타)":null,
@@ -985,6 +990,11 @@ function reportModel(r){
       String(o.a.pars+o.a.birdie),String(o.a.bog),String(o.a.dbl),String(o.a.tri)])
   });
 
+  push("Ⅷ. 더블 이상 홀과 타수의 관계","CHART_SCATTER",[
+    "더블 이상 홀 수가 타수를 가장 잘 설명하는 지표",
+    "더블 이상 1홀이 줄면 타수도 비슷한 폭으로 줄어듦 — 스윙 교정보다 큰 실수 막기가 먼저",
+    "이번 라운드 더블 이상 "+dp+"홀"+(dp>4?" (목표선 4홀 초과)":" (목표선 이내)")
+  ]);
   const im=[];
   if(worstPar&&worstPar.avg>=1.3){const save=Math.round(worstPar.t-worstPar.c);
     im.push("(최대 누수) Par"+worstPar.n+" "+worstPar.c+"홀에서 "+fmtOver(worstPar.t)+". 모두 보기로만 막아도 "+(save>0?save+"타 절약 → "+(a.strokes-save)+"타":"추가 절약 여지 적음"))}
@@ -995,16 +1005,35 @@ function reportModel(r){
   if(cum.last5!=null&&cum.prev!=null)im.push("(추세) 최근 5라운드 평균이 그 이전보다 "+(cum.last5<cum.prev?fmt1(cum.prev-cum.last5)+"타 개선":fmt1(cum.last5-cum.prev)+"타 악화"));
   im.push("(다음 목표) 더블 이상 "+(dp>4?"4홀 이하":"현 수준 유지")+" — 달성 시 80대 예상");
   if(a.puttN<a.played*0.6)im.push("(기록) 퍼트 기록이 "+a.puttN+"홀뿐. 원인 분석에 한계 — 전 홀 입력 권장");
-  push("Ⅷ. 시사점",im);
+  push("Ⅸ. 시사점",im);
 
   const ms=seq.filter(h=>{const e=p.holes[h];return e&&(e.memo||missShots(e).length||(e.mind||[]).length)});
   if(ms.length)push("[붙임 1] 이번 라운드 홀별 기록",ms.map(h=>{const e=p.holes[h];const mt=missText(e);
     return h+"번 (Par"+parOf(r,h)+", "+(e.over!=null?fmtOver(e.over):"-")+") "+[mt,e.memo].filter(Boolean).join(" / ")}));
   push("[붙임 2] 이번 라운드 홀별 타수",[seq.map(h=>{const e=p.holes[h];return h+":"+(e&&e.over!=null?parOf(r,h)+e.over:"-")}).join(" ")]);
 
+  const prevA=rec.length?analyze(rec[0],rec[0].players[0]):null;
+  const d=prevA?a.strokes-prevA.strokes:null;
+  const kpi=[
+    ["이번 라운드",a.strokes+"타",d==null?"오버 "+fmtOver(a.over):(d>0?"▲":d<0?"▼":"—")+Math.abs(d)+" · 직전 라운드 대비"],
+    ["누적 평균",cum.full?fmt1(cum.avg)+"타":"-",cum.full+"라운드 기준"],
+    ["더블 이상",dp+"홀",dp>4?"목표 4홀 이하 · "+(dp-4)+"홀 초과":"목표 충족"],
+    ["최저 기록",cum.best?cum.best+"타":"-","80대 "+cum.sub90+"회"]
+  ];
+  const box=[
+    "(이번 결과) "+a.strokes+"타("+fmtOver(a.over)+"), 목표 89타 대비 "+(a.strokes-89>=0?"+":"")+(a.strokes-89)+"타"
+      +(prevA?" · 직전 "+prevA.strokes+"타 대비 "+(d>0?"+":"")+d+"타":""),
+    "(핵심 원인) 더블 이상 "+dp+"홀"+(dp>4?" — 초과 "+(dp-4)+"홀을 보기로만 막았다면 "+est+"타":" — 목표 기준 충족")
+      +(worstPar&&worstPar.avg>=1.3?", 최대 누수는 Par"+worstPar.n+"(홀당 "+fmt2(worstPar.avg)+")":""),
+    "(누적 추세) "+(cum.full?cum.full+"라운드 평균 "+fmt1(cum.avg)+"타 · 최저 "+cum.best+"타 · 80대 "+cum.sub90+"회":"기록 부족")
+      +((cum.last5!=null&&cum.prev!=null)?", 최근 5라운드 평균이 그 이전보다 "+(cum.last5<cum.prev?fmt1(cum.prev-cum.last5)+"타 개선":fmt1(cum.last5-cum.prev)+"타 악화"):"")
+  ];
+  const concl="다음 라운드 목표는 "+(dp>4?"더블 이상 4홀 이하":"현 수준 유지")
+    +(topShot?" · 교정 1순위는 "+topShot[1]:(cumTop?" · 교정 1순위는 "+cumTop[1]:""))
+    +" — 달성 시 80대 진입";
   return {title:"골프 라운드 분석 보고서",
     sub:r.date+" · "+r.course+" · "+r.tee+" 티 · "+r.start+"번 홀 시작 (누적 "+cum.n+"라운드 포함)",
-    sections:S, foot:"※ 골프 스코어 기록 앱 자동 생성"};
+    kpi:kpi, box:box, concl:concl, hist:histAll, sections:S, foot:"※ 골프 스코어 기록 앱 자동 생성"};
 }
 function analysisText(r,short){
   if(!r.players[0])return "";
@@ -1090,6 +1119,152 @@ function wPara(runs,o){o=o||{};
     +'</w:pPr>'+runs+'</w:p>';
 }
 const WTAB='<w:r><w:tab/></w:r>';
+
+/* ---------- 보고서 그래프 (캔버스 → PNG) ---------- */
+const CH_W=1340, CH_H=620, NAVY="#1F3864", GOLD="#C9A227", RED="#C00000", GREEN="#1E7A3C", GREY="#7F7F7F";
+/* 글자 크기: 문서에서 6.67인치 폭으로 들어가므로 1px ≈ 0.358pt → 9pt 이상 보이려면 25px 이상 */
+const F={big:28, ax:26, lab:24, sub:21, note:23};
+function newCv(){const c=document.createElement("canvas");c.width=CH_W*2;c.height=CH_H*2;
+  const x=c.getContext("2d");x.scale(2,2);x.fillStyle="#fff";x.fillRect(0,0,CH_W,CH_H);
+  x.textBaseline="middle";return {c,x}}
+function cvPng(c){return new Promise(res=>c.toBlob(b=>res(b),"image/png"))}
+function FT(px,bold){return (bold?"bold ":"")+px+"px 'Malgun Gothic','Apple SD Gothic Neo',sans-serif"}
+function axis(x,L,R,T,B){x.strokeStyle="#BFBFBF";x.lineWidth=1.5;x.beginPath();
+  x.moveTo(L,T);x.lineTo(L,B);x.lineTo(R,B);x.stroke()}
+async function chartTrend(hist){
+  const full=hist.filter(o=>o.a.played>=18); if(full.length<2)return null;
+  const {c,x}=newCv(); const L=120,R=CH_W-40,T=60,B=CH_H-130;
+  const sc=full.map(o=>o.a.strokes);
+  let lo=Math.min(...sc,87)-4, hi=Math.max(...sc)+4;
+  const px=i=>L+(R-L)*(full.length===1?0.5:i/(full.length-1));
+  const py=v=>B-(B-T)*(v-lo)/(hi-lo);
+  x.fillStyle="#EAF7EE";const y89=py(Math.min(89.5,hi));x.fillRect(L,y89,R-L,B-y89);
+  x.strokeStyle="#E6E6E6";x.lineWidth=1.5;x.fillStyle=GREY;x.font=FT(F.ax);x.textAlign="right";
+  for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.fillText(v,L-14,y)}
+  x.strokeStyle=GOLD;x.lineWidth=3;x.setLineDash([12,7]);x.beginPath();x.moveTo(L,py(89.5));x.lineTo(R,py(89.5));x.stroke();x.setLineDash([]);
+  x.fillStyle="#8A6D0B";x.textAlign="right";x.font=FT(F.note,1);x.fillText("90타 목표선",R-6,py(89.5)-22);
+  x.strokeStyle=NAVY;x.lineWidth=4;x.beginPath();full.forEach((o,i)=>{i?x.lineTo(px(i),py(o.a.strokes)):x.moveTo(px(i),py(o.a.strokes))});x.stroke();
+  full.forEach((o,i)=>{const X=px(i),Y=py(o.a.strokes);
+    x.fillStyle=o.a.strokes<90?GREEN:(o.a.strokes>=100?RED:NAVY);
+    x.beginPath();x.arc(X,Y,22,0,7);x.fill();x.strokeStyle="#fff";x.lineWidth=3;x.stroke();
+    x.fillStyle="#fff";x.font=FT(F.lab,1);x.textAlign="center";x.fillText(o.a.strokes,X,Y+1);
+    const edge=i===0?"left":(i===full.length-1?"right":"center");
+    const ex=i===0?L-10:(i===full.length-1?R+10:X);
+    x.fillStyle="#333";x.font=FT(F.lab);x.textAlign=edge;x.fillText(o.r.date.slice(5),ex,B+36);
+    const nm=o.r.course.replace(/\s*\(.*$/,"");x.fillStyle=GREY;x.font=FT(F.sub);
+    x.fillText(nm.length>10?nm.slice(0,10)+"…":nm,ex,B+66);x.textAlign="center"});
+  axis(x,L,R,T,B);
+  x.fillStyle=GREY;x.textAlign="left";x.font=FT(F.note);x.fillText("(타수)",L-96,T-26);
+  x.textAlign="right";x.fillText("● 초록 80대   남색 90대   빨강 100대",R,CH_H-20);
+  return await cvPng(c);
+}
+async function chartScatter(hist){
+  const full=hist.filter(o=>o.a.played>=18); if(full.length<3)return null;
+  const {c,x}=newCv(); const L=120,R=CH_W-40,T=70,B=CH_H-120;
+  const pts=full.map(o=>({d:o.a.dbl+o.a.tri,s:o.a.strokes,lb:o.r.date.slice(5)}));
+  const dmax=Math.max(...pts.map(q=>q.d))+1, lo=Math.min(...pts.map(q=>q.s))-4, hi=Math.max(...pts.map(q=>q.s))+4;
+  const px=v=>L+(R-L)*v/dmax, py=v=>B-(B-T)*(v-lo)/(hi-lo);
+  x.fillStyle="#EAF7EE";x.fillRect(L,T,px(4.5)-L,B-T);
+  x.fillStyle=GREEN;x.font=FT(F.note,1);x.textAlign="center";x.fillText("더블 이상 4홀 이하 = 80대권",(L+px(4.5))/2,T+22);
+  x.strokeStyle="#E6E6E6";x.lineWidth=1.5;x.fillStyle=GREY;x.font=FT(F.ax);x.textAlign="right";
+  for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5){const y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.fillText(v,L-14,y)}
+  const n=pts.length,sx=pts.reduce((m,q)=>m+q.d,0),sy=pts.reduce((m,q)=>m+q.s,0);
+  const sxy=pts.reduce((m,q)=>m+q.d*q.s,0),sxx=pts.reduce((m,q)=>m+q.d*q.d,0),den=n*sxx-sx*sx;
+  if(den){const bb=(n*sxy-sx*sy)/den,a0=(sy-bb*sx)/n;
+    x.strokeStyle=GREY;x.lineWidth=3;x.setLineDash([10,7]);x.beginPath();
+    x.moveTo(px(0),py(a0));x.lineTo(px(dmax),py(a0+bb*dmax));x.stroke();x.setLineDash([]);
+    x.fillStyle=GREY;x.font=FT(F.note);x.textAlign="right";
+    x.fillText("추세선  타수 ≈ "+a0.toFixed(1)+" + "+bb.toFixed(2)+" × 더블 이상 홀 수",R,T+22)}
+  const groups={}; pts.forEach(q=>{(groups[q.d]=groups[q.d]||[]).push(q)});
+  pts.forEach(q=>{const X=px(q.d),Y=py(q.s);
+    x.fillStyle=q.s<90?GREEN:(q.s>=100?RED:NAVY);
+    x.beginPath();x.arc(X,Y,17,0,7);x.fill();x.strokeStyle="#fff";x.lineWidth=2.5;x.stroke()});
+  Object.keys(groups).forEach(k=>{
+    const g=groups[k].slice().sort((m,n)=>py(m.s)-py(n.s));
+    const right=px(+k)<(L+R)/2;
+    let prev=-1e9;
+    g.forEach(q=>{let Y=py(q.s); if(Y-prev<30)Y=prev+30; prev=Y;
+      x.fillStyle="#333";x.font=FT(F.sub);x.textAlign=right?"left":"right";
+      x.fillText(q.lb,px(+k)+(right?26:-26),Y)});
+  });
+  x.textAlign="center";
+  axis(x,L,R,T,B);
+  x.fillStyle=GREY;x.textAlign="left";x.font=FT(F.note);x.fillText("(타수)",L-96,T-26);
+  x.fillStyle=GREY;x.font=FT(F.ax);x.textAlign="center";
+  for(let v=0;v<=dmax;v++)x.fillText(v,px(v),B+34);
+  x.font=FT(F.note);x.fillText("한 라운드의 더블 이상 홀 수 (개)",(L+R)/2,B+76);
+  return await cvPng(c);
+}
+/* ---------- Word: KPI 띠 · ◇ 박스 · ⇨ 결론 · 그림 ---------- */
+function wKpi(cells){
+  const w=Math.floor(9600/cells.length), ws=cells.map((_,i)=>i===cells.length-1?9600-w*(cells.length-1):w);
+  let x='<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblBorders>'
+    +'<w:top w:val="single" w:sz="12" w:space="0" w:color="1F3864"/>'
+    +'<w:left w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>'
+    +'<w:bottom w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>'
+    +'<w:right w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>'
+    +'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>'
+    +'<w:insideV w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/></w:tblBorders>'
+    +'<w:tblLayout w:type="fixed"/></w:tblPr>'
+    +'<w:tblGrid>'+ws.map(v=>'<w:gridCol w:w="'+v+'"/>').join("")+'</w:tblGrid>'
+    +'<w:tr><w:trPr><w:cantSplit/></w:trPr>';
+  cells.forEach((cc,i)=>{
+    const sub=String(cc[2]||""), up=/^▲/.test(sub), dn=/^▼/.test(sub);
+    x+='<w:tc><w:tcPr><w:tcW w:w="'+ws[i]+'" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F5F8FC"/></w:tcPr>'
+      +wCellP(cc[0],{sz:20,c:"7F7F7F",line:240})
+      +wCellP(cc[1],{sz:30,b:true,c:"1F3864",line:380})
+      +wCellP(sub,{sz:20,b:up||dn,c:up?"C00000":dn?"0B5CAD":"7F7F7F",line:240})
+      +'</w:tc>';
+  });
+  return x+'</w:tr></w:tbl>'+wPara("",{after:120,line:60});
+}
+function kwRuns(t,o){
+  const g=String(t).match(/^\(([^)]{1,20})\)\s*([\s\S]*)$/);
+  if(g)return wRun("("+g[1]+")",Object.assign({},o,{b:true,c:"0070C0"}))+wRun(" "+g[2],o);
+  return wRun(t,o);
+}
+function wBox(lines){
+  const sh='<w:shd w:val="clear" w:color="auto" w:fill="EAF2FB"/>';
+  return lines.map((t,i)=>{
+    const first=i===0, last=i===lines.length-1;
+    const bdr='<w:pBdr>'
+      +'<w:top w:val="single" w:sz="'+(first?12:0)+'" w:space="'+(first?4:0)+'" w:color="1F4E79"/>'
+      +'<w:left w:val="single" w:sz="4" w:space="6" w:color="1F4E79"/>'
+      +'<w:bottom w:val="single" w:sz="'+(last?12:0)+'" w:space="'+(last?4:0)+'" w:color="1F4E79"/>'
+      +'<w:right w:val="single" w:sz="4" w:space="6" w:color="1F4E79"/></w:pBdr>';
+    /* w:pPr 자식 순서 고정: keepNext → keepLines → pBdr → shd → tabs → autoSpace → spacing → ind → jc */
+    return '<w:p><w:pPr><w:keepNext/><w:keepLines/>'+bdr+sh
+      +'<w:tabs><w:tab w:val="left" w:pos="400"/></w:tabs>'
+      +'<w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/>'
+      +'<w:spacing w:before="'+(first?60:20)+'" w:after="'+(last?60:20)+'" w:line="320" w:lineRule="exact"/>'
+      +'<w:ind w:left="400" w:hanging="400"/><w:jc w:val="both"/></w:pPr>'
+      +wRun("◇",{b:true,c:"1F4E79"})+WTAB+kwRuns(t,{b:true})+'</w:p>';
+  }).join("")+wPara("",{after:120,line:60});
+}
+function wConcl(t){
+  return '<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="400"/></w:tabs>'
+    +'<w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/>'
+    +'<w:spacing w:before="160" w:after="80" w:line="340" w:lineRule="exact"/>'
+    +'<w:ind w:left="400" w:hanging="400"/><w:jc w:val="both"/></w:pPr>'
+    +wRun("⇨",{b:true,c:"C00000"})+WTAB+wRun(t,{b:true,c:"C00000"})+'</w:p>';
+}
+function wImage(rid,w,h,name){
+  const cx=6096000, cy=Math.round(cx*h/w);
+  /* 그림 단락은 고정(exact) 줄간격을 쓰면 그림이 줄 높이로 잘린다 → auto 로 덮어쓴다 */
+  return '<w:p><w:pPr><w:spacing w:before="80" w:after="60" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing>'
+    +'<wp:inline distT="0" distB="0" distL="0" distR="0">'
+    +'<wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:effectExtent l="0" t="0" r="0" b="0"/>'
+    +'<wp:docPr id="'+rid.replace(/\D/g,"")+'" name="'+name+'"/>'
+    +'<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
+    +'<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+    +'<pic:pic><pic:nvPicPr><pic:cNvPr id="'+rid.replace(/\D/g,"")+'" name="'+name+'"/><pic:cNvPicPr/></pic:nvPicPr>'
+    +'<pic:blipFill><a:blip r:embed="'+rid+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+    +'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm>'
+    +'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+    +'</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+}
+function wCaption(t){return wPara(wRun(t,{sz:20,c:"595959"}),{jc:"center",line:280,after:140})}
+
 function wCellP(t,o){o=o||{};
   return '<w:p><w:pPr><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/>'
     +'<w:spacing w:before="20" w:after="20" w:line="'+(o.line||280)+'" w:lineRule="exact"/>'
@@ -1121,34 +1296,75 @@ function tblWidths(n){
   for(let i=0;i<n;i++)out.push(i===n-1?9600-w*(n-1):w);
   return out;
 }
-function docxReport(r){
+async function docxReport(r){
   const m=reportModel(r);
+  const imgs=[];               /* {rid, name, bytes} */
+  async function addImg(blob,name){
+    if(!blob)return null;
+    const buf=new Uint8Array(await blob.arrayBuffer());
+    const rid="rId"+(100+imgs.length);
+    imgs.push({rid,name,bytes:buf}); return rid;
+  }
   let body="";
   body+=wPara(wRun(m.title,{b:true,sz:36}),{jc:"center",line:480,after:60});
   body+=wPara(wRun(m.sub,{sz:20,c:"595959"}),{jc:"center",line:280,after:40});
-  body+=wPara(wRun(today(),{sz:20,c:"595959"}),{jc:"right",line:280,after:160});
-  m.sections.forEach(sec=>{
+  body+=wPara(wRun(today(),{sz:20,c:"595959"}),{jc:"right",line:280,after:140});
+  if(m.kpi&&m.kpi.length)body+=wKpi(m.kpi);
+  if(m.box&&m.box.length)body+=wBox(m.box);
+
+  let figNo=0;
+  for(const sec of m.sections){
     body+=wPara(wRun(sec.h,{b:true,sz:32,c:"1F3864"}),{jc:"left",line:440,before:240,after:100,bdr:true});
     sec.items.forEach(t=>{
-      const g=String(t).match(/^\(([^)]{1,18})\)\s*(.*)$/);
-      let runs=wRun("▪")+WTAB;
-      if(g)runs+=wRun("("+g[1]+")",{b:true,c:"0070C0"})+wRun(" "+g[2]);
-      else runs+=wRun(t);
-      body+=wPara(runs,{ind:400,hang:400,tab:400,after:50});
+      body+=wPara(wRun("▪")+WTAB+kwRuns(t,{}),{ind:400,hang:400,tab:400,after:50});
     });
+    if(sec.chart==="CHART_TREND"){
+      const rid=await addImg(await chartTrend(m.hist),"chart-trend.png");
+      if(rid){figNo++;body+=wImage(rid,CH_W,CH_H,"chart-trend.png");
+        body+=wCaption("[그림 "+figNo+"] 라운드별 타수 추이 (18홀 완료 라운드)")}
+    }
+    if(sec.chart==="CHART_SCATTER"){
+      const rid=await addImg(await chartScatter(m.hist),"chart-scatter.png");
+      if(rid){figNo++;body+=wImage(rid,CH_W,CH_H,"chart-scatter.png");
+        body+=wCaption("[그림 "+figNo+"] 더블 이상 홀 수와 타수의 관계")}
+    }
     if(sec.table)body+=wTable(sec.table.head,sec.table.rows,tblWidths(sec.table.head.length),sec.table.head.length>=8?20:22);
-  });
+    if(sec.h.indexOf("시사점")>=0&&m.concl)body+=wConcl(m.concl);
+  }
   body+=wPara(wRun(m.foot,{sz:20,c:"595959"}),{jc:"left",line:280,before:160,ind:400});
+
+  const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    +' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+    +' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
+    +' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+    +' xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
   const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-    +'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body
-    +'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="900" w:left="1000" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>'
-    +'</w:body></w:document>';
+    +'<w:document '+NS+'><w:body>'+body
+    +'<w:sectPr><w:footerReference w:type="default" r:id="rId9"/>'
+    +'<w:pgSz w:w="11906" w:h="16838"/>'
+    +'<w:pgMar w:top="1000" w:right="1000" w:bottom="900" w:left="1000" w:header="708" w:footer="600" w:gutter="0"/>'
+    +'</w:sectPr></w:body></w:document>';
+
+  const footer='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<w:ftr '+NS+'><w:p><w:pPr><w:spacing w:line="240" w:lineRule="exact"/><w:jc w:val="center"/></w:pPr>'
+    +'<w:r><w:rPr><w:rFonts w:ascii="'+DFONT+'" w:eastAsia="'+DFONT+'" w:hAnsi="'+DFONT+'"/><w:sz w:val="18"/><w:color w:val="7F7F7F"/></w:rPr>'
+    +'<w:fldChar w:fldCharType="begin"/></w:r>'
+    +'<w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>'
+    +'<w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>'
+    +'<w:r><w:rPr><w:rFonts w:ascii="'+DFONT+'" w:eastAsia="'+DFONT+'" w:hAnsi="'+DFONT+'"/><w:sz w:val="18"/><w:color w:val="7F7F7F"/></w:rPr><w:t>/</w:t></w:r>'
+    +'<w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>'
+    +'<w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r>'
+    +'<w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>'
+    +'</w:p></w:ftr>';
+
   const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
     +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
     +'<Default Extension="xml" ContentType="application/xml"/>'
+    +'<Default Extension="png" ContentType="image/png"/>'
     +'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
     +'<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+    +'<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>'
     +'</Types>';
   const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
@@ -1157,6 +1373,8 @@ function docxReport(r){
   const drels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
     +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    +'<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>'
+    +imgs.map(im=>'<Relationship Id="'+im.rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+im.name+'"/>').join("")
     +'</Relationships>';
   const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     +'<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
@@ -1165,13 +1383,16 @@ function docxReport(r){
     +'<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
     +'</w:styles>';
   const enc=new TextEncoder();
-  return zipStore([
+  const files=[
     {name:"[Content_Types].xml",data:enc.encode(ct)},
     {name:"_rels/.rels",data:enc.encode(rels)},
     {name:"word/_rels/document.xml.rels",data:enc.encode(drels)},
     {name:"word/document.xml",data:enc.encode(doc)},
+    {name:"word/footer1.xml",data:enc.encode(footer)},
     {name:"word/styles.xml",data:enc.encode(styles)}
-  ]);
+  ];
+  imgs.forEach(im=>files.push({name:"word/media/"+im.name,data:im.bytes}));
+  return zipStore(files);
 }
 function docName(r){
   let c=r.course.replace(/[^0-9A-Za-z가-힣 ]/g," ").replace(/\s+/g," ").trim();
@@ -1184,7 +1405,7 @@ async function sendDoc(share){
   const p=r.players[0]; const a=p?analyze(r,p):null;
   if(!a||!a.played){toast("입력된 홀이 없습니다");return}
   saveRounds(r);
-  let blob; try{blob=docxReport(r)}catch(e){toast("보고서 생성 실패");return}
+  let blob; try{blob=await docxReport(r)}catch(e){toast("보고서 생성 실패");return}
   const fn=docName(r);
   const mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   if(share)await shareFile(fn,blob,mime); else await handoff(fn,blob,mime);
@@ -1300,7 +1521,7 @@ async function autoSend(){
   saveRounds(r);
   const btn=$("b-auto"), old=btn.textContent; btn.disabled=true; btn.textContent="보고서 만드는 중…";
   try{
-    const doc=docxReport(r);
+    const doc=await docxReport(r);
     const payload={key:relayKey(),to:mailTo(),
       subject:"[골프 라운드 분석] "+r.date+" "+r.course+" "+a.strokes+"타 ("+fmtOver(a.over)+")",
       body:analysisText(r),filename:docName(r),fileB64:await blobB64(doc),
