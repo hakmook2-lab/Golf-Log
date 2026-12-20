@@ -136,6 +136,9 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .memo .tags.miss button{border-color:var(--red);color:var(--red)}
 .memo .tags.mind{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}
 .memo .tags.mind button{border-color:var(--blue);color:var(--blue)}
+.n9{margin-top:12px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.n9 b{font-size:13px;color:var(--mute);font-weight:700}
+.n9 select{flex:1;min-width:120px;height:40px;font:inherit;font-size:15px;font-weight:600;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .m2{margin-top:14px;padding-top:12px;border-top:2px solid var(--line)}
 .m2 .lbl{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:7px}
 .m2 .lbl small{font-weight:400;color:var(--mute)}
@@ -235,6 +238,13 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
     <div style="margin-top:10px" class="players">
       <label for="p1">이름</label>
       <input id="p1" placeholder="이름" value="Son">
+    </div>
+    <div id="f-ninebox" hidden style="margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:var(--paper)">
+      <div class="hint" style="margin:0 0 7px">이 골프장은 9홀 코스가 여러 개입니다. 전반 · 후반을 고르세요 (라운드 중에도 변경 가능)</div>
+      <div class="row2b" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label for="f-nout">전반 9홀</label><select id="f-nout"></select></div>
+        <div><label for="f-nin">후반 9홀</label><select id="f-nin"></select></div>
+      </div>
     </div>
     <button class="btn primary wide" id="b-start" style="margin-top:12px">라운드 시작</button>
   </div>
@@ -466,8 +476,16 @@ function saveCourses(cu){ lsSet(LS_C,cu) }
 
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast("저장 공간 오류: 브라우저 저장소를 확인하세요")}}
-function courses(){return Object.assign({},BUILTIN,lsGet(LS_C,{}))}
-function hasPar(name){const c=courses()[name];return !!(c&&Array.isArray(c.par)&&c.par.length===18&&c.par.every(v=>v>=3&&v<=6))}
+function courses(){
+  const u=lsGet(LS_C,{}), out={};
+  Object.keys(u).forEach(k=>{if(!u[k]||!u[k].nine)out[k]=u[k]});   /* "코스 | 나인" 항목은 제외 */
+  return Object.assign({},BUILTIN,out);
+}
+function hasPar(name){
+  const ns=nineNames(name);
+  if(ns)return ns.every(n=>{const d=nineData(name,n);return !!(d.par&&d.par.length===9&&d.par.every(v=>v>=3&&v<=6))});
+  const c=courses()[name];return !!(c&&Array.isArray(c.par)&&c.par.length===18&&c.par.every(v=>v>=3&&v<=6));
+}
 function parCount(name){const c=courses()[name];return (c&&Array.isArray(c.par))?c.par.filter(v=>v>=3&&v<=6).length:0}
 let rounds=lsGet(LS_R,[]); let curId=lsGet(LS_CUR,null);
 /* 1인 기록 전용: 기존 라운드에 남은 동반자 데이터는 제거 (첫 번째 플레이어만 유지) */
@@ -479,6 +497,58 @@ let toastT; function toast(m){const t=$("toast");t.textContent=m;t.classList.add
 
 /* ---------- 라운드 모델 ---------- */
 function seqHoles(start,cnt){const a=[];for(let i=0;i<cnt;i++)a.push(((start-1+i)%18)+1);return a}
+
+/* ---------- 27홀 이상 골프장: 9홀 코스(나인) 조합 ----------
+   거리는 스코어카드의 m를 yd로 환산(×1.09361). 레인보우힐스는 2026.12.20 실물 카드 기준 */
+const NINES={
+ "Rainbow Hills Golf Course":{order:["Forest","Mountain","Stone Hills"],data:{
+  "Forest":{par:[4,4,3,5,4,3,5,4,4],hcp:[7,17,13,9,3,11,5,15,1],yds:{
+    Black:[424,389,195,524,416,170,505,378,432],Blue:[408,373,172,506,388,145,494,337,411],
+    White:[392,357,147,491,379,136,486,322,389],Red:[374,335,124,396,334,126,429,300,320]}},
+  "Mountain":{par:[4,4,4,5,4,3,4,3,5],hcp:[14,4,12,18,2,8,16,10,6],yds:{
+    Black:[379,402,351,610,436,168,337,186,515],Blue:[352,392,329,571,414,144,312,150,489],
+    White:[331,383,327,540,394,140,302,129,479],Red:[307,260,259,470,312,114,280,110,452]}},
+  "Stone Hills":{par:[4,5,3,4,3,4,4,5,4],hcp:[15,3,17,5,13,11,7,1,9],yds:{
+    Black:[384,511,176,419,171,404,453,540,412],Blue:[359,488,157,411,162,384,442,511,389],
+    White:[335,471,137,359,150,361,365,476,381],Red:[313,399,102,291,135,303,346,445,278]}}
+ }},
+ "Emeralda Golf Country Club":{order:["River","Lake","Plantation"],data:{"River":{},"Lake":{},"Plantation":{}}},
+ "Royale Jakarta Golf Club":{order:["North","South","West"],data:{"North":{},"South":{},"West":{}}}
+};
+function nineNames(course){const n=NINES[course];return n?n.order.slice():null}
+function nineKey(course,nine){return course+" | "+nine}
+function nineData(course,nine){
+  const u=lsGet(LS_C,{})[nineKey(course,nine)]||{};
+  const b=((NINES[course]||{}).data||{})[nine]||{};
+  return {par:(u.par&&u.par.length===9)?u.par:(b.par||null),
+          hcp:(u.hcp&&u.hcp.length===9)?u.hcp:(b.hcp||null),
+          yds:Object.assign({},b.yds||{},u.yds||{})};
+}
+function nineTees(course){
+  const ns=nineNames(course); if(!ns)return null;
+  for(const n of ns){const k=Object.keys(nineData(course,n).yds);if(k.length)return k}
+  return null;
+}
+function buildFromNines(course,out,inn,tee){
+  const a=nineData(course,out), b=nineData(course,inn);
+  const par=[],hcp=[],yd=[];
+  [[a,0],[b,9]].forEach(([d])=>{for(let i=0;i<9;i++){
+    par.push(d.par?d.par[i]:null); hcp.push(d.hcp?d.hcp[i]:""); yd.push((d.yds[tee]||[])[i]??"")}});
+  return {par,hcp,yd};
+}
+function rName(r){return r.course+(r.nineOut?" ("+r.nineOut+"-"+r.nineIn+")":"")}
+function switchNine(r,half,nine){
+  const p=r.players[0], d=nineData(r.course,nine);
+  for(let i=0;i<9;i++){
+    const h=half*9+i+1, oldPar=parOf(r,h), e=p.holes[h];
+    const np=d.par?d.par[i]:null;
+    r.parSnap[h-1]=np; r.hcpSnap[h-1]=d.hcp?d.hcp[i]:""; r.ydSnap[h-1]=(d.yds[r.tee]||[])[i]??"";
+    if(e&&e.over!=null&&np>=3&&np<=6)e.over=(oldPar+e.over)-np;   /* 타수는 그대로, 오버만 재계산 */
+  }
+  if(half===0)r.nineOut=nine; else r.nineIn=nine;
+  r.needPar=r.parSnap.some(v=>!(v>=3&&v<=6));
+  saveRounds(r);
+}
 function courseOf(r){const c=courses()[r.course];return c||{par:r.parSnap||Array(18).fill(4),hcp:r.hcpSnap||Array(18).fill(""),yds:{}}}
 function parOf(r,h){const v=(r.parSnap||courseOf(r).par||[])[h-1];return (v>=3&&v<=6)?v:4}
 function parKnown(r,h){const v=(r.parSnap||[])[h-1];return v>=3&&v<=6}
@@ -504,23 +574,59 @@ function fillSetup(){
   for(let i=1;i<=18;i++){const o=document.createElement("option");o.value=i;o.textContent=i+"번 홀"+(i===1?" (전반부터)":i===10?" (후반부터)":"");st.appendChild(o)}
 }
 function fillTees(){
-  const c=courses()[$("f-course").value]; const ts=$("f-tee"); ts.innerHTML="";
-  const list=c&&c.yds&&Object.keys(c.yds).length?Object.keys(c.yds):TEES;
+  const name=$("f-course").value, c=courses()[name];
+  const nt=nineTees(name);
+  const ts=$("f-tee"); ts.innerHTML="";
+  const list=nt||((c&&c.yds&&Object.keys(c.yds).length)?Object.keys(c.yds):TEES);
   list.forEach(t=>{const o=document.createElement("option");o.value=t;o.textContent=t;ts.appendChild(o)});
   ts.value=list.includes("White")?"White":list[0];
 }
-$("f-course").addEventListener("change",()=>{fillTees();const n=$("f-course").value;if(!hasPar(n))toast("홀 정보가 없는 코스 — 라운드 중 홀마다 Par를 누르면 자동 저장됩니다")});
+function fillNines(){
+  const name=$("f-course").value, ns=nineNames(name), box=$("f-ninebox");
+  box.hidden=!ns; if(!ns)return;
+  [["f-nout",0],["f-nin",1]].forEach(([id,i])=>{
+    const el=$(id), prev=el.value; el.innerHTML="";
+    ns.forEach(n=>{const o=document.createElement("option");o.value=n;
+      const d=nineData(name,n);o.textContent=n+(d.par?" (Par "+d.par.reduce((a,b)=>a+b,0)+")":" (Par 미입력)");el.appendChild(o)});
+    el.value=(ns.includes(prev)?prev:ns[i]);
+  });
+}
+function nineGuard(changed){
+  const o=$("f-nout"), i=$("f-nin"), ns=nineNames($("f-course").value);
+  if(!ns||o.value!==i.value)return;
+  const other=ns.find(n=>n!==o.value);
+  if(!other)return;
+  if(changed==="out")i.value=other; else o.value=other;
+  toast("전반·후반은 서로 다른 9홀이어야 합니다");
+}
+$("f-nout").addEventListener("change",()=>nineGuard("out"));
+$("f-nin").addEventListener("change",()=>nineGuard("in"));
+$("f-course").addEventListener("change",()=>{fillNines();fillTees();
+  const n=$("f-course").value;
+  if(nineNames(n)){toast(n+" — 전반 · 후반 9홀을 고르세요");return}
+  if(!hasPar(n))toast("홀 정보가 없는 코스 — 라운드 중 홀마다 Par를 누르면 자동 저장됩니다")});
 
 $("b-start").onclick=()=>{
   const names=[$("p1").value.trim()||"Son"];
-  const name=$("f-course").value, c=courses()[name]||{};
-  const need=!hasPar(name);
-  const r={id:Date.now(),date:$("f-date").value||today(),time:$("f-time").value||"",course:name,tee:$("f-tee").value,
+  const name=$("f-course").value, c=courses()[name]||{}, tee=$("f-tee").value;
+  const ns=nineNames(name);
+  let par,hcp,yd,nOut=null,nIn=null;
+  if(ns){
+    nOut=$("f-nout").value; nIn=$("f-nin").value;
+    const b=buildFromNines(name,nOut,nIn,tee); par=b.par; hcp=b.hcp; yd=b.yd;
+  }else{
+    par=(c.par&&c.par.length===18)?c.par.slice():Array(18).fill(null);
+    hcp=(c.hcp&&c.hcp.length===18)?c.hcp.slice():Array(18).fill("");
+    yd=(((c.yds||{})[tee])||Array(18).fill("")).slice();
+  }
+  const need=par.some(v=>!(v>=3&&v<=6));
+  const r={id:Date.now(),date:$("f-date").value||today(),time:$("f-time").value||"",course:name,tee:tee,
+    nineOut:nOut,nineIn:nIn,
     start:+$("f-start").value,cnt:+$("f-cnt").value,needPar:need,
-    parSnap:(c.par&&c.par.length===18?c.par.slice():Array(18).fill(null)),hcpSnap:(c.hcp&&c.hcp.length===18?c.hcp.slice():Array(18).fill("")),ydSnap:(((c.yds||{})[$("f-tee").value])||Array(18).fill("")).slice(),
+    parSnap:par,hcpSnap:hcp,ydSnap:yd,
     players:names.map(n=>({name:n,holes:{}})),pos:0};
   rounds.unshift(r); curId=r.id; saveRounds(r); lsSet(LS_CUR,curId);
-  go("hole"); toast(need?r.start+"번 홀부터 시작 — 홀마다 Par를 먼저 누르세요":r.start+"번 홀부터 시작");
+  go("hole"); toast((ns?nOut+" → "+nIn+" · ":"")+(need?r.start+"번 홀부터 시작 — 홀마다 Par를 먼저 누르세요":r.start+"번 홀부터 시작"));
 };
 
 $("b-addcourse").onclick=()=>{
@@ -578,6 +684,7 @@ function renderHole(){
           <div class="ctl"><label>퍼트</label><div class="step"><button data-a="putt" data-d="-1">−</button><output></output><button data-a="putt" data-d="1">+</button></div></div>
           <div class="ctl"><label>벌타</label><div class="step"><button data-a="pen" data-d="-1">−</button><output></output><button data-a="pen" data-d="1">+</button></div></div>
         </div>
+        <div class="n9" hidden></div>
         <div class="m2" hidden></div>
         <div class="memo"><button class="mic" data-a="memo">🎤 이 홀 메모 (한 줄 더 남기기)</button>
           <textarea placeholder="말한 내용이 여기 글로 남습니다" ${e.memo?"":"hidden"}></textarea>
@@ -591,6 +698,7 @@ function renderHole(){
       div.querySelectorAll(".quick button").forEach(b=>b.classList.toggle("on",e.over!=null&&String(e.over)===b.dataset.v));
       div.querySelector(".name span").textContent=(()=>{const t=totals(r,p);return `누적 ${t.played}홀 ${t.strokes}타 (${fmtOver(t.over)})`})();
       paintMiss(div,e,r);
+      paintNine(div,r,h);
     };
     const ta=div.querySelector(".memo textarea"), mic=div.querySelector(".mic"), partial=div.querySelector(".partial");
     ta.value=e.memo||"";
@@ -674,6 +782,24 @@ function missText(e){
   return a.join(", ")+(m.length?(a.length?" · ":"")+m.join("·"):"");
 }
 function missShots(e){return (e&&e.miss)?Object.keys(e.miss):[]}
+function paintNine(div,r,h){
+  const box=div.querySelector(".n9"); if(!box)return;
+  const ns=nineNames(r.course);
+  if(!ns||!r.nineOut){box.hidden=true;return}
+  box.hidden=false;
+  const half=h<=9?0:1, cur=half===0?r.nineOut:r.nineIn, other=half===0?r.nineIn:r.nineOut;
+  box.innerHTML='<b>'+(half===0?"전반":"후반")+' 9홀</b>'
+    +'<select data-a="nine" data-half="'+half+'">'
+    +ns.map(n=>'<option value="'+n+'"'+(n===cur?" selected":"")+'>'+n+(n===other?" (다른 쪽에 선택됨)":"")+'</option>').join("")
+    +'</select>';
+  box.querySelector("select").onchange=ev=>{
+    const v=ev.target.value;
+    if(v===other){toast("전반·후반은 서로 다른 9홀이어야 합니다");ev.target.value=cur;return}
+    switchNine(r,half,v);
+    renderHole();
+    toast((half===0?"전반":"후반")+" 9홀을 "+v+"로 변경 — 타수는 그대로, Par만 다시 적용");
+  };
+}
 function paintMiss(div,e,r){
   const box=div.querySelector(".m2"); if(!box)return;
   const show=e.over!=null&&e.over>=1;
@@ -750,7 +876,18 @@ async function cleanMemo(t){
   if(fixed&&fixed!==raw){t.e.memo=fixed;t.ta.value=fixed;saveRounds(t.r);toast("메모 정리됨 (원문은 보관)")}
 }
 function persistCourse(r){
-  const cu=lsGet(LS_C,{}); const base=courses()[r.course]||{};
+  const cu=lsGet(LS_C,{});
+  if(r.nineOut){   /* 9홀 코스 조합 라운드 — 각 나인에 따로 저장 */
+    [[0,r.nineOut],[1,r.nineIn]].forEach(([half,nm])=>{
+      const k=nineKey(r.course,nm), cur=cu[k]||{}, bd=((NINES[r.course]||{}).data||{})[nm]||{};
+      const par=r.parSnap.slice(half*9,half*9+9), hcp=r.hcpSnap.slice(half*9,half*9+9), yd=r.ydSnap.slice(half*9,half*9+9);
+      const yds=Object.assign({},bd.yds||{},cur.yds||{});
+      if(yd.some(v=>v!==""&&v!=null))yds[r.tee]=yd;
+      cu[k]={nine:true,course:r.course,name:nm,par:par,hcp:hcp,yds:yds};
+    });
+    saveCourses(cu); return;
+  }
+  const base=courses()[r.course]||{};
   const gg=GOGOLF.find(x=>x[0]===r.course);
   const yds=Object.assign({},base.yds||{}); if(r.ydSnap.some(v=>v!==""&&v!=null))yds[r.tee]=r.ydSnap.slice();
   const bi=BUILTIN[r.course];
@@ -788,7 +925,7 @@ function analyze(r,p){
 function renderSum(){
   const r=cur(); $("sum-none").hidden=!!r; $("sum-ui").hidden=!r;
   renderHist(); if(!r)return;
-  $("s-title").textContent=r.date+" "+r.course;
+  $("s-title").textContent=r.date+" "+rName(r);
   $("s-sub").textContent=r.tee+" · "+(r.time?"티오프 "+r.time+" · ":"")+r.start+"번 홀 시작";
   const t=$("s-card"); let html="<tr><th>홀</th>";for(let h=1;h<=9;h++)html+=`<th>${h}</th>`;html+="<th>OUT</th>";for(let h=10;h<=18;h++)html+=`<th>${h}</th>`;html+="<th>IN</th><th>계</th></tr>";
   html+="<tr class='par'><td class='lab'>Par</td>";let ps=0;for(let h=1;h<=9;h++){ps+=parOf(r,h);html+=`<td>${parOf(r,h)}</td>`}html+=`<td>${ps}</td>`;let pi=0;for(let h=10;h<=18;h++){pi+=parOf(r,h);html+=`<td>${parOf(r,h)}</td>`}html+=`<td>${pi}</td><td>${ps+pi}</td></tr>`;
@@ -872,7 +1009,7 @@ function renderLog(){
   ul.innerHTML="";
   if(!done.length){ul.innerHTML="<li class='hint'>아직 기록이 없습니다. 설정에서 라운드를 시작하세요.</li>"}
   done.forEach(({r,a})=>{const li=document.createElement("li");li.className=r.id===curId?"cur":"";
-    li.innerHTML=`<div class="t">${r.date} ${esc(r.course)}<span>${esc(r.tee)} · ${r.start}번 시작 · ${a.played}홀 · 파 ${a.pars+a.birdie} / 보기 ${a.bog} / 더블 ${a.dbl} / 트리플+ ${a.tri}${a.puttN?" · 퍼트 "+a.putts:""}</span></div>
+    li.innerHTML=`<div class="t">${r.date} ${esc(rName(r))}<span>${esc(r.tee)} · ${r.start}번 시작 · ${a.played}홀 · 파 ${a.pars+a.birdie} / 보기 ${a.bog} / 더블 ${a.dbl} / 트리플+ ${a.tri}${a.puttN?" · 퍼트 "+a.putts:""}</span></div>
       <div class="s num" style="color:${a.played===18?(a.strokes<=89?"var(--ok)":"var(--ink)"):"var(--mute)"}">${a.strokes}<small style="font-size:11px;color:var(--mute)"> ${fmtOver(a.over)}</small></div>`;
     li.onclick=()=>{curId=r.id;lsSet(LS_CUR,curId);go("sum")};
     ul.appendChild(li)});
@@ -940,10 +1077,11 @@ function reportModel(r){
   const rec=recentList(r,6).filter(x=>x.id!==r.id);
   push("Ⅱ. 이번 라운드 결과",[
     "총 "+a.strokes+"타 (오버 "+fmtOver(a.over)+") / Par "+par+" · "+r.tee+" 티 · "+r.start+"번 홀 시작"+(r.time?" · 티오프 "+r.time:""),
+    r.nineOut?"코스 조합: 전반 "+r.nineOut+" · 후반 "+r.nineIn:null,
     (a.out!=null&&a.inn!=null)?"전반 "+a.out+"타("+fmtOver(a.out-po)+") / 후반 "+a.inn+"타("+fmtOver(a.inn-pi)+")"
       +(Math.abs((a.inn-pi)-(a.out-po))>=3?((a.inn-pi)>(a.out-po)?" — 후반 무너짐":" — 후반 회복"):""):null,
     rec.length?(function(){const z=analyze(rec[0],rec[0].players[0]);const d=a.strokes-z.strokes;
-      return "직전 라운드("+rec[0].date+" "+rec[0].course+" "+z.strokes+"타) 대비 "+(d>0?"+":"")+d+"타"})():null
+      return "직전 라운드("+rec[0].date+" "+rName(rec[0])+" "+z.strokes+"타) 대비 "+(d>0?"+":"")+d+"타"})():null
   ]);
 
   const resName=o=>o==null?"":o<=-2?"이글↓":o===-1?"버디":o===0?"파":o===1?"보기":o===2?"더블":o===3?"트리플":"+"+o;
@@ -1005,7 +1143,7 @@ function reportModel(r){
     cum.dpAvg!=null?"누적 평균 더블 이상 "+fmt1(cum.dpAvg)+"홀":null
   ],{
     head:["일자","코스","타수","오버","파↑","보기","더블","트리플+"],
-    rows:histAll.map(o=>[o.r.date.slice(5),o.r.course.length>18?o.r.course.slice(0,18)+"…":o.r.course,
+    rows:histAll.map(o=>[o.r.date.slice(5),(function(nm){return nm.length>18?nm.slice(0,18)+"…":nm})(rName(o.r)),
       o.a.played>=18?String(o.a.strokes):o.a.strokes+"("+o.a.played+"홀)",fmtOver(o.a.over),
       String(o.a.pars+o.a.birdie),String(o.a.bog),String(o.a.dbl),String(o.a.tri)])
   });
@@ -1051,7 +1189,7 @@ function reportModel(r){
     +(topShot?" · 교정 1순위는 "+topShot[1]:(cumTop?" · 교정 1순위는 "+cumTop[1]:""))
     +" — 달성 시 80대 진입";
   return {title:"골프 라운드 분석 보고서",
-    sub:r.date+" · "+r.course+" · "+r.tee+" 티 · "+r.start+"번 홀 시작 (누적 "+cum.n+"라운드 포함)",
+    sub:r.date+" · "+rName(r)+" · "+r.tee+" 티 · "+r.start+"번 홀 시작 (누적 "+cum.n+"라운드 포함)",
     kpi:kpi, box:box, concl:concl, hist:histAll, sections:S, foot:"※ 골프 스코어 기록 앱 자동 생성"};
 }
 function analysisText(r,short){
@@ -1077,7 +1215,7 @@ function sendMail(){
   const p=r.players[0]; const a=p?analyze(r,p):null;
   if(!a||!a.played){toast("입력된 홀이 없습니다");return}
   saveRounds(r);
-  const subj="[골프 라운드 분석] "+r.date+" "+r.course+" "+a.strokes+"타 ("+fmtOver(a.over)+")";
+  const subj="[골프 라운드 분석] "+r.date+" "+rName(r)+" "+a.strokes+"타 ("+fmtOver(a.over)+")";
   let body=analysisText(r);
   if(encodeURIComponent(body).length>6000)body=analysisText(r,true);
   if(encodeURIComponent(body).length>7500)body=body.slice(0,2200)+"\n…(이하 생략 — 앱 결과 화면 참조)";
@@ -1418,7 +1556,7 @@ async function docxReport(r){
   return zipStore(files);
 }
 function docName(r){
-  let c=r.course.replace(/[^0-9A-Za-z가-힣 ]/g," ").replace(/\s+/g," ").trim();
+  let c=rName(r).replace(/[^0-9A-Za-z가-힣 ]/g," ").replace(/\s+/g," ").trim();
   if(c.length>20){c=c.slice(0,20);const i=c.lastIndexOf(" ");if(i>8)c=c.slice(0,i)}
   c=c.trim();
   return "골프분석_"+r.date.replace(/-/g,"")+"_"+c+".docx";
@@ -1474,7 +1612,7 @@ function missSheet(list){
   list.forEach(r=>r.players.forEach(p=>seqHoles(r.start,r.cnt).forEach(h=>{const e=p.holes[h];if(!e)return;
     if(!missShots(e).length&&!(e.mind||[]).length)return;
     const res=e.over==null?"":e.over<0?"버디↑":e.over===0?"파":e.over===1?"보기":e.over===2?"더블":"트리플+";
-    rows.push([r.date,r.course,h,parOf(r,h),res,missShots(e).map(k=>SHOTNAME[k]).join(", "),
+    rows.push([r.date,rName(r),h,parOf(r,h),res,missShots(e).map(k=>SHOTNAME[k]).join(", "),
       missShots(e).map(k=>{const v=e.miss[k];return v.length?SHOTNAME[k]+"("+v.join("·")+")":SHOTNAME[k]}).join(", "),(e.mind||[]).join(", ")])})));
   const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:12},{wch:24},{wch:6},{wch:5},{wch:8},{wch:18},{wch:40},{wch:22}];return ws;
 }
@@ -1491,10 +1629,10 @@ function memoSheet(list){
       const res=e.over==null?"":e.over<0?"버디↑":e.over===0?"파":e.over===1?"보기":e.over===2?"더블":"트리플+";
       const ws2=missShots(e).map(k=>SHOTNAME[k]);
       const wy=missShots(e).map(k=>{const v=e.miss[k];return v.length?SHOTNAME[k]+"("+v.join("·")+")":SHOTNAME[k]}).join(", ");
-      rows.push([r.date,r.course,h,i+1,parOf(r,h),e.over!=null?parOf(r,h)+e.over:"",e.over??"",res,parOf(r,h)===3?"-":(e.fw||""),e.putt??"",e.pen||0,ws2.join(", "),wy,(e.mind||[]).join(", "),e.memo||""])})});
+      rows.push([r.date,rName(r),h,i+1,parOf(r,h),e.over!=null?parOf(r,h)+e.over:"",e.over??"",res,parOf(r,h)===3?"-":(e.fw||""),e.putt??"",e.pen||0,ws2.join(", "),wy,(e.mind||[]).join(", "),e.memo||""])})});
   const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:11},{wch:22},{wch:5},{wch:8},{wch:5},{wch:5},{wch:6},{wch:7},{wch:7},{wch:5},{wch:5},{wch:16},{wch:38},{wch:20},{wch:50}];return ws;
 }
-function sheetName(r){const n=(r.date.replace(/-/g,"")+"_"+r.course).replace(/[\\\/\?\*\[\]:]/g,"");return n.slice(0,31)}
+function sheetName(r){const n=(r.date.replace(/-/g,"")+"_"+rName(r)).replace(/[\\\/\?\*\[\]:]/g,"");return n.slice(0,31)}
 async function ensureXlsx(){
   if(typeof XLSX!=="undefined")return true;
   return await new Promise(res=>{
@@ -1546,7 +1684,7 @@ async function autoSend(){
   try{
     const doc=await docxReport(r);
     const payload={key:relayKey(),to:mailTo(),
-      subject:"[골프 라운드 분석] "+r.date+" "+r.course+" "+a.strokes+"타 ("+fmtOver(a.over)+")",
+      subject:"[골프 라운드 분석] "+r.date+" "+rName(r)+" "+a.strokes+"타 ("+fmtOver(a.over)+")",
       body:analysisText(r),filename:docName(r),fileB64:await blobB64(doc),
       msgId:"golf-"+r.id+"-"+a.strokes+"-"+a.played};
     btn.textContent="엑셀 만드는 중…";
@@ -1661,8 +1799,27 @@ function initLocal(){
       localStorage.setItem(LS_SEEDED,"1");
     }
   }catch(e){}
+  /* 지난 라운드의 9홀 코스 자동 식별 (Par 배열이 일치하는 나인을 찾아 표시) */
+  try{
+    let fixed=0;
+    rounds.forEach(r=>{
+      if(r.nineOut||!r.parSnap||r.parSnap.length!==18)return;
+      const ns=nineNames(r.course); if(!ns)return;
+      const match=half=>{
+        const seg=r.parSnap.slice(half*9,half*9+9);
+        const filled=seg.filter(v=>v>=3&&v<=6).length;
+        if(filled<7)return null;                       /* 너무 비어 있으면 판단 보류 */
+        const hit=ns.filter(n=>{const d=nineData(r.course,n);
+          return d.par&&seg.every((v,i)=>!(v>=3&&v<=6)||v===d.par[i])});
+        return hit.length===1?hit[0]:null;             /* 후보가 하나일 때만 확정 */
+      };
+      const a=match(0), b=match(1);
+      if(a&&b&&a!==b){switchNine(r,0,a);switchNine(r,1,b);fixed++}
+    });
+    if(fixed)lsSet(LS_R,rounds);
+  }catch(e){}
   setSync("이 기기에 저장 · 라운드 "+rounds.length+"개",true);
-  fillSetup();
+  fillSetup(); fillNines();
   const s=location.hash.slice(1);
   if(s==="sum")renderSum(); else if(s==="log")renderLog(); else if(s==="hole")renderHole();
 }
