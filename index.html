@@ -76,6 +76,10 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .pick[hidden]{display:none}
 .pick-box{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .pick-title{font-weight:600;margin-bottom:10px}
+#saveask{z-index:40}
+#saveask .q{font-size:20px;font-weight:700;margin-bottom:6px}
+#saveask .d{font-size:15px;line-height:1.5;color:var(--mute);margin-bottom:14px}
+#saveask .btn{width:100%;min-height:54px;margin-top:8px}
 .pick-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
 .pick-grid button{height:56px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:18px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,.12)}
 .pick-grid button *{pointer-events:none}
@@ -123,19 +127,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .quick button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .sub3{display:grid;grid-template-columns:1fr;gap:14px;margin-top:6px}
 .memo{margin-top:14px}
-.memo .mic{width:100%;height:56px;border:1px dashed var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:17px;font-weight:600;cursor:pointer}
-.memo .mic.rec{background:var(--red);color:#fff;border:1px solid var(--red)}
-.memo textarea{width:100%;margin-top:8px;min-height:64px;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical}
-.memo textarea[hidden]{display:none}
-.memo .partial{font-size:13px;color:var(--mute);min-height:1em;flex:1}
-.memo .memorow{display:flex;align-items:center;gap:8px;margin-top:4px}
-.memo .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.memo .tags button{height:36px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
-.memo .tags button:active{background:var(--line)}
-.memo .tags.miss{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}
-.memo .tags.miss button{border-color:var(--red);color:var(--red)}
-.memo .tags.mind{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}
-.memo .tags.mind button{border-color:var(--blue);color:var(--blue)}
+.memo textarea{width:100%;min-height:48px;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical}
 .n9{margin-top:12px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .n9 b{font-size:13px;color:var(--mute);font-weight:700}
 .n9 select{flex:1;min-width:120px;height:40px;font:inherit;font-size:15px;font-weight:600;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
@@ -181,6 +173,12 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .tbl td.lab{text-align:left;font-weight:600;padding-left:6px}
 .tbl tr.par td{color:var(--mute)}
 .tbl td.tot{font-weight:700;background:rgba(46,107,63,.08)}
+.tbl td.ov{font-weight:700}
+.tbl td.ov.b{color:var(--ok)}        /* 버디 이하 */
+.tbl td.ov.p{color:var(--ink)}       /* 파 */
+.tbl td.ov.g{color:var(--mute)}      /* 보기 */
+.tbl td.ov.d{color:#C0392B}          /* 더블 */
+.tbl td.ov.t{color:#C0392B;background:rgba(192,57,43,.10)}  /* 트리플 이상 */
 .scroll{overflow-x:auto}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
@@ -332,9 +330,11 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
       <span class="hint" id="s-sub" style="margin:0"></span>
     </div>
     <div class="scroll" style="margin-top:8px"><table class="tbl" id="s-card"></table></div>
+    <p class="hint" id="s-cardnote" style="margin:6px 0 0"></p>
     <div id="s-stats"></div>
     <div class="acts">
       <button class="btn primary big" id="b-auto">⚡ 분석 보고서 메일 보내기</button>
+      <p class="hint" id="s-mail" style="margin:0;font-weight:700" hidden></p>
       <p class="hint">버튼 한 번으로 Word 보고서와 엑셀이 첨부된 메일이 바로 발송됩니다. 보고서에는 이번 라운드와 전체 라운드 누적 분석이 함께 들어갑니다.</p>
       <p class="sep">중계 서버 없이 보내기</p>
       <div class="r2">
@@ -375,6 +375,14 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
   <div class="card" style="margin-top:10px"><ul class="hist" id="log-list"></ul></div>
 </section>
 </main>
+<div class="pick" id="saveask" role="dialog" aria-modal="true" aria-labelledby="sa-q" hidden>
+  <div class="pick-box">
+    <div class="q" id="sa-q"></div>
+    <div class="d" id="sa-d"></div>
+    <button class="btn primary" id="sa-yes"></button>
+    <button class="btn" id="sa-no">아직 — 더 입력할게요</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -686,9 +694,7 @@ function renderHole(){
         </div>
         <div class="n9" hidden></div>
         <div class="m2" hidden></div>
-        <div class="memo"><button class="mic" data-a="memo">🎤 이 홀 메모 (한 줄 더 남기기)</button>
-          <textarea placeholder="말한 내용이 여기 글로 남습니다" ${e.memo?"":"hidden"}></textarea>
-          <div class="memorow"><div class="partial"></div><button class="btn small" data-a="clean" ${e.memo?"":"hidden"}>✨ 정리</button></div></div>
+        <div class="memo"><textarea rows="1" placeholder="메모 (선택)"></textarea></div>
       </div>`;
     const paint=()=>{
       const o=div.querySelectorAll("output");
@@ -700,14 +706,13 @@ function renderHole(){
       paintMiss(div,e,r);
       paintNine(div,r,h);
     };
-    const ta=div.querySelector(".memo textarea"), mic=div.querySelector(".mic"), partial=div.querySelector(".partial");
+    const ta=div.querySelector(".memo textarea");
     ta.value=e.memo||"";
     let memoT; ta.addEventListener("input",()=>{e.memo=ta.value;clearTimeout(memoT);memoT=setTimeout(()=>saveRounds(r),700)});
-    ta.addEventListener("change",()=>{e.memo=ta.value.trim();saveRounds(r);div.querySelector('[data-a="clean"]').hidden=!e.memo});
+    ta.addEventListener("change",()=>{e.memo=ta.value.trim();saveRounds(r)});
     div.addEventListener("click",ev=>{
       const b=ev.target.closest("button"); if(!b)return; const a=b.dataset.a, d=+b.dataset.d;
-      if(a==="memo"){memoTap({e,r,ta,mic,partial});return}
-      if(a==="clean"){e.memo=ta.value;cleanMemo({e,r,ta,mic,partial});return}
+      scheduleSaveAsk(r);
       if(a==="shot"){const k=b.dataset.k, box=div.querySelector(".m2"), open=box.dataset.open||"";
         e.miss=e.miss||{};
         if(!e.miss[k]){e.miss[k]=[];box.dataset.open=k}
@@ -732,9 +737,7 @@ function renderHole(){
       if(a==="pen")e.pen=Math.max(0,Math.min(6,(e.pen||0)+d));
       if(a==="fw")e.fw=(e.fw===b.dataset.v)?null:b.dataset.v;
       saveRounds(r); paint(); renderDots();
-      if(a==="set"||a==="over"){const t=totals(r,p);
-        if(t.played===r.cnt&&!r.doneNoticed){r.doneNoticed=true;saveRounds(r);
-          toast(r.cnt+"홀 입력 완료 — 결과 탭에서 분석 보고서를 메일로 보낼 수 있습니다")}}
+      scheduleSaveAsk(r);
     });
     paint(); box.appendChild(div);
   });
@@ -744,6 +747,39 @@ function renderHole(){
   $("h-run").innerHTML=r.players.map(p=>{const t=totals(r,p);return `${esc(p.name)} <b>${t.strokes}</b>${t.played<r.cnt?` (${t.played}홀)`:""}`}).join(" · ");
   const grid=$("pick-grid"); grid.innerHTML=""; seq.forEach((hh,i)=>{const b=document.createElement("button");const done=r.players.some(p=>p.holes[hh]&&p.holes[hh].over!=null);b.className=i===r.pos?"cur":done?"done":"";b.type="button";b.dataset.i=i;b.innerHTML=hh+"<small>"+(i+1)+"번째</small>";grid.appendChild(b)});
 }
+/* ---------- 전 홀 입력 완료 → 저장 확인 → 보고서 메일 ---------- */
+let askT=null, askRound=null;
+function needSaveAsk(r){
+  const p=r&&r.players[0]; if(!p||r.savedAt)return false;
+  if(Date.now()-r.id>2*864e5)return false;                       /* 지난 라운드를 열어볼 때는 묻지 않음 */
+  return seqHoles(r.start,r.cnt).every(h=>p.holes[h]&&p.holes[h].over!=null);
+}
+/* 마지막 홀의 퍼트·실수 원인까지 누를 시간을 주려고, 손을 멈춘 지 3초 뒤에 묻는다 */
+function scheduleSaveAsk(r){
+  clearTimeout(askT);
+  askT=setTimeout(()=>{
+    if(cur()!==r||r.askLater||!needSaveAsk(r)||!$("saveask").hidden)return;
+    const el=document.activeElement;
+    if(!$("pick").hidden||(el&&/^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName))){scheduleSaveAsk(r);return}
+    openSaveAsk(r);
+  },3000);
+}
+function openSaveAsk(r){
+  clearTimeout(askT); askRound=r;
+  const a=analyze(r,r.players[0]), ok=!!relayUrl();
+  $("sa-q").textContent=r.cnt+"홀 입력 완료 — 저장할까요?";
+  $("sa-d").textContent=a.strokes+"타 ("+fmtOver(a.over)+") · 퍼트 기록 "+a.puttN+"/"+r.cnt+"홀. "
+    +(ok?"저장하면 분석 보고서를 "+mailTo()+" 로 바로 보냅니다.":"메일 중계 주소가 없어 저장만 됩니다 (설정 탭에서 입력).");
+  $("sa-yes").textContent=ok?"저장하고 보고서 보내기":"저장";
+  $("saveask").hidden=false;
+}
+$("sa-no").onclick=()=>{$("saveask").hidden=true;if(askRound){askRound.askLater=true;saveRounds(askRound);
+  toast("다 입력한 뒤 마지막 홀의 ‘결과 보기’를 누르면 다시 묻습니다")}};
+$("sa-yes").onclick=async()=>{
+  $("saveask").hidden=true; const r=askRound; if(!r)return;
+  r.savedAt=Date.now(); saveRounds(r); go("sum");
+  if(relayUrl())await autoSend(); else toast("저장했습니다");
+};
 function openPick(){if(cur())$("pick").hidden=false}
 function closePick(){$("pick").hidden=true}
 function gotoPos(i){const r=cur();if(!r)return;closePick();r.pos=i;lsSet(LS_R,rounds);renderHole();window.scrollTo(0,0)}
@@ -761,7 +797,7 @@ $("pick").addEventListener("pointerdown",e=>{pickDown=(e.target&&e.target.closes
 $("pick").addEventListener("pointerup",e=>{const b=(e.target&&e.target.closest)?e.target.closest("#pick-grid button"):null;if(b&&b!==pickDown){pickDown=null;return}pickDown=null;pickHit(e)});
 $("pick").addEventListener("click",e=>{if(!$("pick").hidden)pickHit(e)});
 $("b-prev").onclick=()=>{const r=cur();if(r&&r.pos>0){r.pos--;lsSet(LS_R,rounds);renderHole();window.scrollTo(0,0)}};
-$("b-next").onclick=()=>{const r=cur();if(!r)return;const n=seqHoles(r.start,r.cnt).length;if(r.pos<n-1){r.pos++;lsSet(LS_R,rounds);renderHole();window.scrollTo(0,0)}else go("sum")};
+$("b-next").onclick=()=>{const r=cur();if(!r)return;const n=seqHoles(r.start,r.cnt).length;if(r.pos<n-1){r.pos++;lsSet(LS_R,rounds);renderHole();window.scrollTo(0,0)}else{go("sum");if(needSaveAsk(r))openSaveAsk(r)}};
 
 /* ---------- 실수 원인: 샷별 입력 ---------- */
 const SHOTS=[["tee","티샷"],["s2","세컨샷"],["s3","써드샷"],["app","어프로치"],["putt","퍼터"]];
@@ -821,60 +857,6 @@ function paintMiss(div,e,r){
     '<div class="sum">'+esc(missText(e))+'</div>';
 }
 
-/* ---------- 홀 메모: 음성 → 글 ---------- */
-const MIC_LABEL="🎤 이 홀 메모 (실수·잘한 점)";
-let DICT=null, dictTarget=null, SR=null, srTarget=null, SAMPLE=null;
-const SRClass=window.SpeechRecognition||window.webkitSpeechRecognition||null;
-/* 외부 서버 기능 없음: 음성 인식은 브라우저 내장(Web Speech) + 규칙 교정만 사용 */
-
-function micIdle(t){t.mic.classList.remove("rec");t.mic.textContent=MIC_LABEL;t.partial.textContent=""}
-function appendMemo(t,text){t.e.memo=((t.e.memo||"").trim()+" "+text.trim()).trim();t.ta.value=t.e.memo;t.ta.hidden=false;t.partial.textContent="";saveRounds(t.r)}
-function startSR(t){
-  const sr=new SRClass();sr.lang="ko-KR";sr.continuous=true;sr.interimResults=true;sr.maxAlternatives=1;
-  let finalBuf="";
-  sr.onresult=ev=>{let interim="";for(let i=ev.resultIndex;i<ev.results.length;i++){const res=ev.results[i];if(res.isFinal)finalBuf+=res[0].transcript;else interim+=res[0].transcript}
-    t.partial.textContent=interim||finalBuf};
-  sr.onerror=ev=>{srTarget=null;SR=null;micIdle(t);
-    if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){SRClass_ok=false;toast("브라우저 음성 인식을 쓸 수 없어 다른 방식으로 전환합니다");memoTap(t)}
-    else if(ev.error!=="aborted"&&ev.error!=="no-speech")toast("음성 인식 오류: "+ev.error)};
-  sr.onend=()=>{if(srTarget!==t)return;srTarget=null;SR=null;micIdle(t);if(finalBuf.trim()){appendMemo(t,finalBuf);cleanMemo(t)}};
-  srTarget=t;SR=sr;t.mic.classList.add("rec");t.mic.textContent="■ 말하는 중… 누르면 끝";t.ta.hidden=false;
-  try{sr.start()}catch(e){srTarget=null;SR=null;micIdle(t);SRClass_ok=false;memoTap(t)}
-}
-let SRClass_ok=!!SRClass;
-function memoTap(t){
-  if(srTarget&&srTarget.ta===t.ta){try{SR.stop()}catch(e){}return}
-  if(dictTarget&&dictTarget.ta===t.ta){DICT.stop().catch(()=>{});return}
-  if(srTarget||dictTarget)return;
-  if(SRClass_ok){startSR(t);return}
-  if(DICT){
-    dictTarget=t;t.mic.classList.add("rec");t.mic.textContent="■ 말하는 중… 누르면 끝";t.ta.hidden=false;
-    DICT.start({language:"ko"}).catch(err=>{const c=err&&err.code;dictTarget=null;micIdle(t);
-      if(c==="not_granted"||c==="unavailable"){DICT=null;toast("음성 받아쓰기를 쓸 수 없어 글 입력으로 전환합니다")}
-      t.ta.focus()});
-    return}
-  /* 마지막 수단: 글 입력칸 + 키보드 마이크 */
-  t.ta.hidden=false;t.ta.focus();
-  if(!t.ta.value)toast("키보드의 🎤 버튼을 누르고 말하세요. 입력 후 ✨정리를 누르면 용어가 바로잡힙니다");
-}
-/* 음성 인식 오류를 골프 문맥으로 교정 */
-const GOLF_FIX=[[/티 ?샷|티샫|티삿|튀샷/g,"티샷"],[/세컨 ?샷|세컨드 ?샷|새컨/g,"세컨샷"],[/어프로치|어프로지|어프러치|업로치/g,"어프로치"],[/벙커|방커|벙거/g,"벙커"],[/쓰리 ?퍼트|3 ?퍼트|세 ?퍼트|스리 ?퍼트/g,"3퍼트"],[/투 ?퍼트|2 ?퍼트|두 ?퍼트/g,"2퍼트"],[/원 ?퍼트|1 ?퍼트|한 ?퍼트/g,"1퍼트"],[/퍼팅|퍼트/g,"퍼트"],[/오비|오 비|OB/gi,"OB"],[/해저드|헤저드|워터/g,"해저드"],[/슬라이스|슬라이스|슬라 이스/g,"슬라이스"],[/후크|훅/g,"훅"],[/탑 ?볼|탑볼|톱볼/g,"탑볼"],[/뒤 ?땅|뒷땅|뒷 ?땅/g,"뒷땅"],[/섕크|쉐크|샤크|쌐크/g,"섕크"],[/드라이버|드라이브/g,"드라이버"],[/유틸|유틸리티/g,"유틸"],[/웻지|웨지/g,"웨지"],[/그린 ?온|온 ?그린/g,"그린온"],[/페어 ?웨이|훼어웨이/g,"페어웨이"],[/러프|럽/g,"러프"],[/보기|보키/g,"보기"],[/더블 ?보기|떠블/g,"더블"],[/트리플 ?보기/g,"트리플"],[/칩 ?샷|칩샷/g,"칩샷"],[/롭 ?샷/g,"로브샷"]];
-function quickFix(t){let x=t;GOLF_FIX.forEach(([re,to])=>{x=x.replace(re,to)});return x.replace(/\s+/g," ").trim()}
-async function cleanMemo(t){
-  const raw=(t.e.memo||"").trim(); if(!raw)return;
-  if(!t.e.memoRaw)t.e.memoRaw=raw;
-  let fixed=quickFix(raw);
-  if(SAMPLE){
-    try{t.partial.textContent="✨ 정리 중…";
-      const prompt=`골프 라운드 중 음성으로 받아쓴 한 홀의 메모입니다. 음성 인식 오류(동음·유사 발음)를 골프 문맥으로 바로잡고, 용어를 표준 표기(티샷, 세컨샷, 어프로치, 칩샷, 벙커, 퍼트, 3퍼트, OB, 해저드, 러프, 슬라이스, 훅, 탑볼, 뒤땅, 그린 짧음, 그린 넘김, 페어웨이)로 통일해 주세요. 내용을 보태거나 추측하지 말고, 없는 말은 만들지 말며, 50자 이내 한 줄로 정리한 문장만 출력하세요. 홀 정보: Par ${parOf(t.r,seqHoles(t.r.start,t.r.cnt)[t.r.pos])}, 결과 ${t.e.over==null?"미입력":fmtOver(t.e.over)}.\n\n메모: ${raw}`;
-      const res=await SAMPLE(prompt,{modelTier:"quick",cache:false});
-      const out=(res.text||"").trim().replace(/^["'“”]+|["'“”]+$/g,"");
-      if(out&&out.length<=120)fixed=out;
-    }catch(e){/* 권한 거부·오류 시 규칙 교정만 */ if(e&&e.code==="not_granted")SAMPLE=null}
-    t.partial.textContent="";
-  }
-  if(fixed&&fixed!==raw){t.e.memo=fixed;t.ta.value=fixed;saveRounds(t.r);toast("메모 정리됨 (원문은 보관)")}
-}
 function persistCourse(r){
   const cu=lsGet(LS_C,{});
   if(r.nineOut){   /* 9홀 코스 조합 라운드 — 각 나인에 따로 저장 */
@@ -925,14 +907,19 @@ function analyze(r,p){
 function renderSum(){
   const r=cur(); $("sum-none").hidden=!!r; $("sum-ui").hidden=!r;
   renderHist(); if(!r)return;
-  $("s-title").textContent=r.date+" "+rName(r);
+  $("s-title").textContent=r.date+" "+rName(r); paintMail(r);
   $("s-sub").textContent=r.tee+" · "+(r.time?"티오프 "+r.time+" · ":"")+r.start+"번 홀 시작";
   const t=$("s-card"); let html="<tr><th>홀</th>";for(let h=1;h<=9;h++)html+=`<th>${h}</th>`;html+="<th>OUT</th>";for(let h=10;h<=18;h++)html+=`<th>${h}</th>`;html+="<th>IN</th><th>계</th></tr>";
   html+="<tr class='par'><td class='lab'>Par</td>";let ps=0;for(let h=1;h<=9;h++){ps+=parOf(r,h);html+=`<td>${parOf(r,h)}</td>`}html+=`<td>${ps}</td>`;let pi=0;for(let h=10;h<=18;h++){pi+=parOf(r,h);html+=`<td>${parOf(r,h)}</td>`}html+=`<td>${pi}</td><td>${ps+pi}</td></tr>`;
+  const ovCell=(r,p,h)=>{const e=p.holes[h];
+    if(!e||e.over==null)return "<td></td>";
+    const o=e.over, cls=o<0?"b":o===0?"p":o===1?"g":o===2?"d":"t";
+    return `<td class="ov ${cls}">${o}</td>`};
   r.players.forEach(p=>{const a=analyze(r,p);html+=`<tr><td class='lab'>${esc(p.name)}</td>`;
-    for(let h=1;h<=9;h++)html+=`<td>${strokes(r,p,h)??""}</td>`;html+=`<td class='tot'>${a.out??""}</td>`;
-    for(let h=10;h<=18;h++)html+=`<td>${strokes(r,p,h)??""}</td>`;html+=`<td class='tot'>${a.inn??""}</td><td class='tot'>${a.strokes||""}</td></tr>`});
+    for(let h=1;h<=9;h++)html+=ovCell(r,p,h);html+=`<td class='tot'>${a.out??""}</td>`;
+    for(let h=10;h<=18;h++)html+=ovCell(r,p,h);html+=`<td class='tot'>${a.inn??""}</td><td class='tot'>${a.strokes||""}</td></tr>`});
   t.innerHTML=html;
+  $("s-cardnote").innerHTML="숫자는 <b>파 대비</b> — 0 파 · 1 보기 · 2 더블 · −1 버디. OUT · IN · 계 칸은 타수";
   const sb=$("s-stats"); sb.innerHTML="";
   r.players.forEach(p=>{const a=analyze(r,p); const full=a.played===r.cnt&&r.cnt===18;
     const ver=!a.played?"미입력":full?(a.strokes<=89?`90 돌파 달성 (${a.strokes})`:`${a.strokes}타 · 89까지 ${a.strokes-89}타`):`${a.played}홀 ${a.strokes}타 (${fmtOver(a.over)})`;
@@ -1661,41 +1648,68 @@ function relayKey(){try{return (localStorage.getItem(LS_RKEY)||"").trim()}catch(
 async function relayPost(payload){
   const url=relayUrl(); if(!url)throw new Error("no-url");
   const body=JSON.stringify(payload);
-  try{
-    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:body,redirect:"follow"});
-    const txt=await res.text();
-    let j=null; try{j=JSON.parse(txt)}catch(e){}
-    if(j&&j.ok===false)throw new Error(j.error||"relay-error");
-    return j&&j.dup?"dup":"ok";
-  }catch(e){
-    if(String(e.message||e).indexOf("relay")===0)throw e;
+  const post=async opt=>{
+    const ac=new AbortController(), t=setTimeout(()=>ac.abort(),60000);
+    try{const res=await fetch(url,Object.assign({method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:body,signal:ac.signal},opt));
+      return opt.mode?"":await res.text()}finally{clearTimeout(t)}
+  };
+  let txt;
+  try{txt=await post({redirect:"follow"})}
+  catch(e){
+    if(e&&e.name==="AbortError")throw new Error("timeout");
     /* 응답을 읽지 못한 경우(브라우저 보안) — 같은 msgId라 중복 발송되지 않음 */
-    await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:body});
-    return "sent";
+    await post({mode:"no-cors"}); return "sent";
   }
+  let j=null; try{j=JSON.parse(txt)}catch(e){}
+  if(!j)throw new Error("bad-response");
+  if(j.ok!==true){const er=new Error(j.error||"error");er.relay=true;throw er}   /* 중계기가 거절 → 실패로 알림 */
+  return j.dup?"dup":"ok";
 }
+function mailErr(e){
+  const m=String(e&&e.message||e);
+  if(m==="no-url")return "중계 주소가 없습니다";
+  if(m==="bad key")return "비밀키가 다릅니다 — 설정 탭 확인";
+  if(m==="to not allowed")return "중계기에 허용되지 않은 받는 사람입니다";
+  if(m==="timeout")return "응답이 없습니다 — 메일함 확인 후 다시 누르세요";
+  if(e&&e.relay)return "중계기 오류: "+m;
+  if(m==="bad-response")return "중계 주소를 확인하세요";
+  return "인터넷 연결을 확인하고 다시 누르세요";
+}
+function paintMail(r){
+  const el=$("s-mail"); if(!el||!r)return; const m=r.mail;
+  el.hidden=!m; if(!m)return;
+  const d=new Date(m.at), hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  el.style.color=m.st==="fail"?"var(--red)":"var(--ok)";
+  el.textContent=m.st==="ok"?"✔ 보고서 메일 발송됨 · "+hm:m.st==="sent"?"발송 요청함 · "+hm+" (도착 여부는 메일함에서 확인)":"✘ 메일 발송 안 됨 — "+m.msg+" (기록은 저장됨)";
+}
+let sending=false;
 async function autoSend(){
+  if(sending)return;
   const r=cur(); if(!r){toast("라운드가 없습니다");return}
   const p=r.players[0]; const a=p?analyze(r,p):null;
   if(!a||!a.played){toast("입력된 홀이 없습니다");return}
   if(!relayUrl()){toast("설정 탭에 중계 주소를 먼저 넣어 주세요");go("setup");return}
   saveRounds(r);
-  const btn=$("b-auto"), old=btn.textContent; btn.disabled=true; btn.textContent="보고서 만드는 중…";
+  const btn=$("b-auto"), old=btn.textContent; sending=true; btn.disabled=true; btn.textContent="보고서 만드는 중…";
   try{
     const doc=await docxReport(r);
+    /* 내용이 바뀌면 새 메일, 같은 내용이면 중복 방지 */
+    const sig=crc32(new TextEncoder().encode(JSON.stringify([p.holes,r.parSnap]))).toString(16);
     const payload={key:relayKey(),to:mailTo(),
       subject:"[골프 라운드 분석] "+r.date+" "+rName(r)+" "+a.strokes+"타 ("+fmtOver(a.over)+")",
       body:analysisText(r),filename:docName(r),fileB64:await blobB64(doc),
-      msgId:"golf-"+r.id+"-"+a.strokes+"-"+a.played};
+      msgId:"golf-"+r.id+"-"+sig+"-"+(r.mailTry||0)};
     btn.textContent="엑셀 만드는 중…";
     try{const x=await xlsxBlob(true); if(x){payload.xlsxName=x.name;payload.xlsxB64=await blobB64(x.blob)}}catch(e){}
     btn.textContent="보내는 중…";
     const res=await relayPost(payload);
-    toast(res==="dup"?"이미 보낸 보고서입니다 (중복 발송 안 함)":"보고서를 "+mailTo()+" 로 보냈습니다");
+    r.mail={st:res==="sent"?"sent":"ok",at:Date.now()};
+    toast(res==="dup"?"이미 보낸 보고서입니다 (중복 발송 안 함)":res==="sent"?"발송을 요청했습니다 — 메일함을 확인하세요":"보고서를 "+mailTo()+" 로 보냈습니다");
   }catch(e){
-    const m=String(e&&e.message||e);
-    toast(m==="no-url"?"중계 주소가 없습니다":"발송 실패 — 중계 주소·비밀키를 확인하세요");
-  }finally{btn.disabled=false;btn.textContent=old}
+    if(e&&e.relay)r.mailTry=(r.mailTry||0)+1;   /* 중계기가 거절한 건은 다음 시도 때 새 건으로 */
+    r.mail={st:"fail",at:Date.now(),msg:mailErr(e)};
+    toast("발송 실패 — "+r.mail.msg);
+  }finally{sending=false;btn.disabled=false;btn.textContent=old;saveRounds(r);if(cur()===r)paintMail(r)}
 }
 async function relayTest(){
   if(!relayUrl()){toast("중계 주소를 먼저 넣어 주세요");return}
@@ -1704,7 +1718,7 @@ async function relayTest(){
     const res=await relayPost({key:relayKey(),to:mailTo(),subject:"[골프] 중계 연결 테스트",
       body:"중계 서버 연결 테스트입니다. 이 메일이 오면 자동 발송 준비 완료.",msgId:"test-"+Date.now()});
     toast(res==="ok"?"연결 성공 — 테스트 메일을 보냈습니다":"요청을 보냈습니다. 메일함을 확인하세요");
-  }catch(e){toast("연결 실패 — 주소·비밀키·배포 권한(모든 사용자)을 확인하세요")}
+  }catch(e){toast("연결 실패 — "+mailErr(e))}
   finally{b.disabled=false;b.textContent=old}
 }
 async function exportXlsx(all,share){
