@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>골프 스코어 기록</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -47,6 +47,8 @@ main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
 section[hidden]{display:none}
 h2{font-size:16px;margin:18px 0 8px;font-weight:600}
 h2:first-child{margin-top:4px}
+html,body{touch-action:manipulation}
+button,.holehead,.pbox,.tbl{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 input,select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
@@ -167,8 +169,13 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .runtot b{color:var(--ink)}
 
 /* summary */
-.tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th,.tbl td{border:1px solid var(--line);padding:5px 3px;text-align:center}
+.tbl{width:100%;border-collapse:collapse;font-size:17px;table-layout:fixed}
+.tbl+.tbl{margin-top:8px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:9px 0;text-align:center}
+.tbl th{font-size:14px}
+.tbl td.lab,.tbl th.lab{width:15%}
+.tbl td.tot,.tbl th.tot{width:13%}
+.tbl td.lab{font-size:14px}
 .tbl th{background:var(--yellow);color:var(--yellow-ink);font-weight:600}
 .tbl td.lab{text-align:left;font-weight:600;padding-left:6px}
 .tbl tr.par td{color:var(--mute)}
@@ -287,7 +294,8 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 <!-- ============ 홀 입력 ============ -->
 <section id="scr-hole" hidden>
   <div id="hole-none" class="card" style="text-align:center">
-    라운드가 없습니다. 설정에서 라운드를 시작하세요.
+    <div id="hole-none-msg">라운드가 없습니다. 설정에서 라운드를 시작하세요.</div>
+    <button class="btn" id="b-reopen" style="margin-top:12px" hidden></button>
   </div>
   <div id="hole-ui" hidden>
     <div class="holehead" id="h-head" role="button" tabindex="0" title="홀 선택">
@@ -329,7 +337,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
       <h2 id="s-title" style="margin:0"></h2>
       <span class="hint" id="s-sub" style="margin:0"></span>
     </div>
-    <div class="scroll" style="margin-top:8px"><table class="tbl" id="s-card"></table></div>
+    <div id="s-card" style="margin-top:8px"></div>
     <p class="hint" id="s-cardnote" style="margin:6px 0 0"></p>
     <div id="s-stats"></div>
     <div class="acts">
@@ -633,7 +641,7 @@ $("b-start").onclick=()=>{
     start:+$("f-start").value,cnt:+$("f-cnt").value,needPar:need,
     parSnap:par,hcpSnap:hcp,ydSnap:yd,
     players:names.map(n=>({name:n,holes:{}})),pos:0};
-  rounds.unshift(r); curId=r.id; saveRounds(r); lsSet(LS_CUR,curId);
+  rounds.forEach(x=>{delete x.editOpen}); rounds.unshift(r); curId=r.id; saveRounds(r); lsSet(LS_CUR,curId);
   go("hole"); toast((ns?nOut+" → "+nIn+" · ":"")+(need?r.start+"번 홀부터 시작 — 홀마다 Par를 먼저 누르세요":r.start+"번 홀부터 시작"));
 };
 
@@ -658,8 +666,15 @@ $("b-delcourse").onclick=()=>{
 };
 
 /* ---------- 홀 입력 화면 ---------- */
+/* 진행 중인 라운드: 아직 저장(보고서 발송)하지 않았고 이틀이 지나지 않은 것. 또는 기록 탭에서 '열기'로 고치기로 한 것 */
+function editable(r){return !!r&&(r.editOpen||(!r.savedAt&&Date.now()-r.id<2*864e5))}
+function openForEdit(r){r.editOpen=true;saveRounds(r);go("hole");toast(r.date+" 라운드를 고칩니다 — 다 고친 뒤 ⚡로 보고서를 다시 보내세요")}
+$("b-reopen").onclick=()=>{const r=cur();if(r)openForEdit(r)};
 function renderHole(){
-  const r=cur(); $("hole-none").hidden=!!r; $("hole-ui").hidden=!r; if(!r)return;
+  const r=cur(), ok=editable(r); $("hole-none").hidden=ok; $("hole-ui").hidden=!ok;
+  if(!ok){const b=$("b-reopen");b.hidden=!r;
+    $("hole-none-msg").textContent=r?"진행 중인 라운드가 없습니다. 지난 기록은 잘못 눌러 바뀌지 않도록 잠겨 있습니다.":"라운드가 없습니다. 설정에서 라운드를 시작하세요.";
+    if(r)b.textContent=r.date+" "+rName(r)+" 기록 고치기";return}
   const seq=seqHoles(r.start,r.cnt); if(r.pos>=seq.length)r.pos=seq.length-1; const h=seq[r.pos];
   $("h-seq").textContent=(r.pos+1)+"번째 홀 / "+seq.length+"홀 · "+r.course+" "+r.tee;
   $("h-no").innerHTML=h+"<small>번 홀</small>";
@@ -777,7 +792,7 @@ $("sa-no").onclick=()=>{$("saveask").hidden=true;if(askRound){askRound.askLater=
   toast("다 입력한 뒤 마지막 홀의 ‘결과 보기’를 누르면 다시 묻습니다")}};
 $("sa-yes").onclick=async()=>{
   $("saveask").hidden=true; const r=askRound; if(!r)return;
-  r.savedAt=Date.now(); saveRounds(r); go("sum");
+  r.savedAt=Date.now(); delete r.editOpen; saveRounds(r); go("sum");
   if(relayUrl())await autoSend(); else toast("저장했습니다");
 };
 function openPick(){if(cur())$("pick").hidden=false}
@@ -796,6 +811,13 @@ let pickDown=null;
 $("pick").addEventListener("pointerdown",e=>{pickDown=(e.target&&e.target.closest)?e.target.closest("#pick-grid button"):null});
 $("pick").addEventListener("pointerup",e=>{const b=(e.target&&e.target.closest)?e.target.closest("#pick-grid button"):null;if(b&&b!==pickDown){pickDown=null;return}pickDown=null;pickHit(e)});
 $("pick").addEventListener("click",e=>{if(!$("pick").hidden)pickHit(e)});
+/* 홀 화면을 좌우로 밀면 이전/다음 홀 (세로 스크롤·글 입력칸은 그대로) */
+(()=>{const el=$("hole-ui");let sx=0,sy=0,on=false;
+  el.addEventListener("touchstart",e=>{if(e.touches.length!==1||e.target.closest("textarea,input,select")){on=false;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;on=true},{passive:true});
+  el.addEventListener("touchend",e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6||!$("pick").hidden||!$("saveask").hidden)return;
+    if(dx<0)$("b-next").click();else $("b-prev").click()},{passive:true});
+})();
 $("b-prev").onclick=()=>{const r=cur();if(r&&r.pos>0){r.pos--;lsSet(LS_R,rounds);renderHole();window.scrollTo(0,0)}};
 $("b-next").onclick=()=>{const r=cur();if(!r)return;const n=seqHoles(r.start,r.cnt).length;if(r.pos<n-1){r.pos++;lsSet(LS_R,rounds);renderHole();window.scrollTo(0,0)}else{go("sum");if(needSaveAsk(r))openSaveAsk(r)}};
 
@@ -909,17 +931,19 @@ function renderSum(){
   renderHist(); if(!r)return;
   $("s-title").textContent=r.date+" "+rName(r); paintMail(r);
   $("s-sub").textContent=r.tee+" · "+(r.time?"티오프 "+r.time+" · ":"")+r.start+"번 홀 시작";
-  const t=$("s-card"); let html="<tr><th>홀</th>";for(let h=1;h<=9;h++)html+=`<th>${h}</th>`;html+="<th>OUT</th>";for(let h=10;h<=18;h++)html+=`<th>${h}</th>`;html+="<th>IN</th><th>계</th></tr>";
-  html+="<tr class='par'><td class='lab'>Par</td>";let ps=0;for(let h=1;h<=9;h++){ps+=parOf(r,h);html+=`<td>${parOf(r,h)}</td>`}html+=`<td>${ps}</td>`;let pi=0;for(let h=10;h<=18;h++){pi+=parOf(r,h);html+=`<td>${parOf(r,h)}</td>`}html+=`<td>${pi}</td><td>${ps+pi}</td></tr>`;
-  const ovCell=(r,p,h)=>{const e=p.holes[h];
+  const ovCell=(p,h)=>{const e=p.holes[h];
     if(!e||e.over==null)return "<td></td>";
     const o=e.over, cls=o<0?"b":o===0?"p":o===1?"g":o===2?"d":"t";
     return `<td class="ov ${cls}">${o}</td>`};
-  r.players.forEach(p=>{const a=analyze(r,p);html+=`<tr><td class='lab'>${esc(p.name)}</td>`;
-    for(let h=1;h<=9;h++)html+=ovCell(r,p,h);html+=`<td class='tot'>${a.out??""}</td>`;
-    for(let h=10;h<=18;h++)html+=ovCell(r,p,h);html+=`<td class='tot'>${a.inn??""}</td><td class='tot'>${a.strokes||""}</td></tr>`});
-  t.innerHTML=html;
-  $("s-cardnote").innerHTML="숫자는 <b>파 대비</b> — 0 파 · 1 보기 · 2 더블 · −1 버디. OUT · IN · 계 칸은 타수";
+  const half=(from,to,lab,tot)=>{
+    let html="<table class='tbl'><tr><th class='lab'>홀</th>";for(let h=from;h<=to;h++)html+=`<th>${h}</th>`;html+=`<th class='tot'>${lab}</th></tr>`;
+    html+="<tr class='par'><td class='lab'>Par</td>";let ps=0;for(let h=from;h<=to;h++){ps+=parOf(r,h);html+=`<td>${parOf(r,h)}</td>`}html+=`<td class='tot'>${ps}</td></tr>`;
+    r.players.forEach(p=>{const a=analyze(r,p);html+=`<tr><td class='lab'>${esc(p.name)}</td>`;
+      for(let h=from;h<=to;h++)html+=ovCell(p,h);html+=`<td class='tot'>${tot(a)??""}</td></tr>`});
+    return html+"</table>"};
+  $("s-card").innerHTML=half(1,9,"OUT",a=>a.out)+half(10,18,"IN",a=>a.inn)
+    +r.players.map(p=>{const a=analyze(r,p);return `<div class="runtot" style="justify-content:flex-end;font-size:16px">합계 <b class="num" style="font-size:22px">${a.strokes||"-"}</b> (${fmtOver(a.over)}) · ${a.played}홀</div>`}).join("");
+  $("s-cardnote").innerHTML="숫자는 <b>파 대비</b> — 0 파 · 1 보기 · 2 더블 · −1 버디. OUT · IN · 합계는 타수";
   const sb=$("s-stats"); sb.innerHTML="";
   r.players.forEach(p=>{const a=analyze(r,p); const full=a.played===r.cnt&&r.cnt===18;
     const ver=!a.played?"미입력":full?(a.strokes<=89?`90 돌파 달성 (${a.strokes})`:`${a.strokes}타 · 89까지 ${a.strokes-89}타`):`${a.played}홀 ${a.strokes}타 (${fmtOver(a.over)})`;
@@ -968,7 +992,7 @@ function renderHist(){
       <button class="btn small" data-open="${r.id}">열기</button><button class="btn small warn" data-del="${r.id}">삭제</button>`;
     ul.appendChild(li)});
   ul.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;
-    if(b.dataset.open){curId=+b.dataset.open;lsSet(LS_CUR,curId);renderSum();toast("라운드 열림")}
+    if(b.dataset.open){curId=+b.dataset.open;lsSet(LS_CUR,curId);const r=cur();if(editable(r)){renderSum();toast("라운드 열림")}else openForEdit(r)}
     if(b.dataset.del){
       /* 클라우드 화면에서는 confirm() 창이 막히므로 두 번 누르기로 확인 */
       if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 삭제?";b.style.background="var(--red)";b.style.color="#fff";toast("한 번 더 누르면 삭제됩니다");setTimeout(()=>{if(b.isConnected){b.dataset.armed="";b.textContent="삭제";b.style.background="";b.style.color=""}},3000);return}
@@ -1801,7 +1825,7 @@ function go(s){document.querySelectorAll("main section").forEach(x=>x.hidden=x.i
 document.querySelectorAll("header nav button").forEach(b=>b.onclick=()=>go(b.dataset.go));
 window.addEventListener("hashchange",()=>{const s=location.hash.slice(1);if(["setup","hole","sum","log"].includes(s))go(s)});
 fillSetup();
-(()=>{const s=location.hash.slice(1);go(["setup","hole","sum","log"].includes(s)?s:(cur()&&cur().players.some(p=>Object.keys(p.holes).length)?"hole":"setup"))})();
+(()=>{const s=location.hash.slice(1);go(["setup","hole","sum","log"].includes(s)?s:(editable(cur())&&cur().players.some(p=>Object.keys(p.holes).length)?"hole":cur()?"sum":"setup"))})();
 function initLocal(){
   try{
     if(!localStorage.getItem(LS_SEEDED)){
