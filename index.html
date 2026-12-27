@@ -39,8 +39,9 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:"Barlow",syst
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--green);z-index:10}
 .num{font-family:"Barlow Condensed","Barlow",system-ui,sans-serif;font-weight:700}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--green);color:var(--green-ink);display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
-header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.01em}
-header nav{display:flex;gap:4px}
+header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+@media (max-width:420px){header h1{font-size:15px}header nav button{padding:5px 8px;font-size:12.5px}}
+header nav{display:flex;gap:4px;flex-shrink:0}
 header nav button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px}
 header nav button[aria-current="page"]{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow);font-weight:600}
 main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
@@ -187,6 +188,13 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .tbl td.ov.d{color:#C0392B}          /* 더블 */
 .tbl td.ov.t{color:#C0392B;background:rgba(192,57,43,.10)}  /* 트리플 이상 */
 .scroll{overflow-x:auto}
+#d-text{width:100%;font:inherit;font-size:15px;line-height:1.45;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical}
+.dcard{margin-top:10px}
+.dcard .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
+.dcard .dh span{color:var(--mute);font-weight:400;font-size:13px}
+.dcard pre{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:15px;line-height:1.5;margin:8px 0 0}
+.dcard pre b{color:var(--green)}
+.dcard .row{margin-top:10px;gap:6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
 .stat label{margin:0;font-size:11.5px}
@@ -219,6 +227,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
     <button data-go="hole">홀 입력</button>
     <button data-go="sum">결과</button>
     <button data-go="log">기록</button>
+    <button data-go="diary">일기</button>
   </nav>
 </header>
 <main>
@@ -382,6 +391,20 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
   <div class="card" id="log-chart-card"><div class="chart" id="log-chart"></div><p class="hint" style="margin:6px 0 0">막대 = 총 타수 (18홀 완료 라운드), 점선 = 89타</p></div>
   <div class="card" style="margin-top:10px"><ul class="hist" id="log-list"></ul></div>
 </section>
+<section id="scr-diary" hidden>
+  <h2>골프일기</h2>
+  <div class="card">
+    <p class="hint" style="margin:0 0 8px">라운드 뒤에 메모앱·카톡에 쓴 글을 <b>그대로 붙여넣고</b> 저장하세요. 첫 줄에 날짜(2026-12-27)가 있으면 그 날 라운드에 자동으로 붙고, 보고서·엑셀·백업에 함께 들어갑니다.</p>
+    <textarea id="d-text" rows="9" placeholder="2026-12-27 · Tigaraksa (Takara)&#10;ㅇ 오늘의 패인&#10;- …&#10;ㅇ 오늘의 잘된 점&#10;- …&#10;ㅇ 현장에서 고친 점&#10;- …&#10;ㅇ 연습 방향&#10;- …"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn small" id="b-dtpl">양식 넣기</button>
+      <button class="btn small" id="b-dpaste">클립보드 붙여넣기</button>
+      <button class="btn primary" id="b-dsave" style="margin-left:auto">일기 저장</button>
+    </div>
+    <p class="hint" id="d-target" style="margin:8px 0 0"></p>
+  </div>
+  <div id="d-list" style="margin-top:10px"></div>
+</section>
 </main>
 <div class="pick" id="saveask" role="dialog" aria-modal="true" aria-labelledby="sa-q" hidden>
   <div class="pick-box">
@@ -486,6 +509,29 @@ const MAIL_DEFAULT="hakmook.son@dslng.com";
 /* 이관 시드 — localStorage가 비어 있을 때 한 번만 심는다 (claude.ai 앱 기록 이관분) */
 const SEED = {"rounds":[{"cnt":18,"course":"Rainbow Hills Golf Course","date":"2026-12-20","hcpSnap":["","","","","","","","","","","","","","","","","",""],"id":1797735280543,"needPar":false,"parSnap":[4,4,4,5,4,3,4,3,5,4,5,3,4,3,4,4,5,4],"players":[{"holes":{"1":{"fw":null,"over":2,"pen":0,"putt":null},"10":{"fw":"X","memo":"뒷땅, 어프로치 실수","over":1,"pen":0,"putt":null},"11":{"fw":null,"memo":"욕심, 집중 저하","over":3,"pen":0,"putt":3},"12":{"fw":null,"over":1,"pen":1,"putt":1},"13":{"fw":"O","over":1,"pen":0,"putt":1},"14":{"fw":null,"over":2,"pen":0,"putt":null},"15":{"fw":null,"over":0,"pen":0,"putt":null},"16":{"fw":null,"over":1,"pen":0,"putt":null},"17":{"fw":null,"over":2,"pen":0,"putt":null},"18":{"fw":null,"over":1,"pen":0,"putt":null},"2":{"fw":null,"over":-1,"pen":0,"putt":null},"3":{"fw":null,"over":2,"pen":0,"putt":null},"4":{"fw":null,"over":1,"pen":0,"putt":null},"5":{"fw":null,"over":2,"pen":0,"putt":null},"6":{"fw":null,"over":0,"pen":0,"putt":null},"7":{"fw":"O","over":0,"pen":0,"putt":2},"8":{"fw":null,"memo":"티샷 슬라이스, 루트 생략","memoRaw":"티샷 슬라이스, 루틴 생략","over":2,"pen":0,"putt":null},"9":{"fw":"O","over":2,"pen":1,"putt":2}},"name":"Son"}],"pos":13,"start":1,"tee":"White","time":"","updated":1797746966154,"ydSnap":["","","","","","","","","","","","","","","","","",""]},{"cnt":18,"course":"The Manor Golf & Estate (Cengkareng)","date":"2026-12-13","hcpSnap":[18,6,8,14,2,10,16,12,4,13,17,7,1,15,3,5,11,9],"id":1797132904960,"needPar":false,"parSnap":[5,4,4,3,5,4,4,3,4,4,4,3,4,5,4,4,3,5],"players":[{"holes":{},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1797132904960,"ydSnap":[465,359,287,"","","",315,144,334,337,258,187,398,432,348,361,132,464]},{"cnt":18,"course":"The Manor Golf & Estate (Cengkareng)","date":"2026-12-13","hcpSnap":[18,6,8,14,2,10,16,12,4,13,17,7,1,15,3,5,11,9],"id":1797120000000,"needPar":false,"parSnap":[5,4,4,3,5,4,4,3,4,4,4,3,4,5,4,4,3,5],"players":[{"holes":{"1":{"fw":null,"over":0,"pen":0,"putt":null},"10":{"fw":null,"over":1,"pen":0,"putt":null},"11":{"fw":null,"over":1,"pen":0,"putt":null},"12":{"fw":null,"over":1,"pen":0,"putt":null},"13":{"fw":null,"over":2,"pen":0,"putt":null},"14":{"fw":null,"over":2,"pen":0,"putt":null},"15":{"fw":null,"over":3,"pen":0,"putt":null},"16":{"fw":null,"over":2,"pen":0,"putt":null},"17":{"fw":null,"over":3,"pen":0,"putt":null},"18":{"fw":null,"over":0,"pen":0,"putt":null},"2":{"fw":null,"over":1,"pen":0,"putt":null},"3":{"fw":null,"over":2,"pen":0,"putt":null},"4":{"fw":null,"over":2,"pen":0,"putt":null},"5":{"fw":null,"over":0,"pen":0,"putt":null},"6":{"fw":null,"over":1,"pen":0,"putt":null},"7":{"fw":null,"over":0,"pen":0,"putt":null},"8":{"fw":null,"over":1,"pen":0,"putt":null},"9":{"fw":null,"over":1,"pen":0,"putt":null}},"name":"Son"}],"pos":17,"start":1,"tee":"White","time":"","updated":1797155000000,"ydSnap":[465,359,287,140,429,278,315,144,334,337,258,187,398,432,348,361,132,464]},{"cnt":18,"course":"Rainbow Hills Golf Course","date":"2026-12-11","hcpSnap":["","","","","","","","","","","","","","","","","",""],"id":1796948886678,"needPar":true,"parSnap":[4,4,3,5,4,3,5,4,null,4,5,3,4,3,4,4,5,4],"players":[{"holes":{"1":{"fw":"X","over":1,"pen":0,"putt":2},"10":{"fw":"O","over":1,"pen":0,"putt":2},"11":{"fw":"O","over":1,"pen":0,"putt":2},"12":{"fw":null,"over":1,"pen":0,"putt":null},"13":{"fw":null,"over":2,"pen":0,"putt":null},"14":{"fw":null,"over":1,"pen":0,"putt":null},"15":{"fw":null,"over":1,"pen":0,"putt":null},"16":{"fw":"O","over":1,"pen":2,"putt":null},"17":{"fw":"O","over":1,"pen":0,"putt":3},"18":{"fw":null,"over":2,"pen":0,"putt":null},"2":{"fw":"O","memo":"티샷 슬라이스","over":0,"pen":0,"putt":2},"3":{"fw":null,"memo":"훅","over":2,"pen":1,"putt":2},"4":{"fw":null,"over":3,"pen":0,"putt":null},"5":{"fw":"O","over":1,"pen":0,"putt":2},"6":{"fw":null,"over":1,"pen":0,"putt":2},"7":{"fw":"O","over":0,"pen":0,"putt":1},"8":{"fw":"O","over":1,"pen":0,"putt":3},"9":{"fw":"O","over":0,"pen":0,"putt":null}},"name":"Son"}],"pos":17,"start":1,"tee":"White","time":"","updated":1796963994673,"ydSnap":["","","","","","","","","","","","","","","","","",""]},{"cnt":18,"course":"Tigaraksa (Takara)","date":"2026-12-08","hcpSnap":[8,18,16,12,14,4,2,6,10,13,3,17,11,1,5,15,7,9],"id":1796707529629,"needPar":false,"parSnap":[5,4,5,4,3,4,4,3,4,4,5,4,3,5,4,4,4,3],"players":[{"holes":{},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1796707529629,"ydSnap":[507,320,472,335,145,361,375,165,342,336,522,336,151,556,346,321,364,116]},{"cnt":18,"course":"Tigaraksa (Takara)","date":"2026-12-07","hcpSnap":[8,18,16,12,14,4,2,6,10,13,3,17,11,1,5,15,7,9],"id":1796649294081,"needPar":false,"parSnap":[5,4,5,4,3,4,4,3,4,4,5,4,3,5,4,4,4,3],"players":[{"holes":{},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1796649294081,"ydSnap":[507,320,472,335,145,361,375,165,342,336,522,336,151,556,346,321,364,116]},{"cnt":18,"course":"Tigaraksa (Takara)","date":"2026-12-07","hcpSnap":[8,18,16,12,14,4,2,6,10,13,3,17,11,1,5,15,7,9],"id":1796649133664,"needPar":false,"parSnap":[5,4,5,4,3,4,4,3,4,4,5,4,3,5,4,4,4,3],"players":[{"holes":{"1":{"fw":null,"memo":"이 번홀은 생각보다 쉽지 않았고, 단차 샵 부터가 국회 좋지 않았어. 그 놈아 세컨샷이 그린 근처로 가서 거기에서 앞으로 Watch로 팔로 마무리 했어.","memoRaw":"이 번홀은 생각보다 쉽지 않았고, 단차 샵 부터가 국회 좋지 않았어. 그 놈아 세컨 샷이 그린 근처로 가서 거기에서 앞으로 Watch로 팔로 마무리 했어.","over":null,"pen":0,"putt":null},"2":{"fw":null,"memo":"티샷 슬라이스, 티샷 OB, 어프로치 실수","over":null,"pen":0,"putt":null}},"name":"Son"}],"pos":1,"start":1,"tee":"White","time":"","updated":1796649226101,"ydSnap":[507,320,472,335,145,361,375,165,342,336,522,336,151,556,346,321,364,116]},{"cnt":18,"course":"Tigaraksa (Takara)","date":"2026-12-07","hcpSnap":[8,18,16,12,14,4,2,6,10,13,3,17,11,1,5,15,7,9],"id":1796648733077,"needPar":false,"parSnap":[5,4,5,4,3,4,4,3,4,4,5,4,3,5,4,4,4,3],"players":[{"holes":{"1":{"fw":null,"memo":"","over":null,"pen":0,"putt":null}},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1796648785974,"ydSnap":[507,320,472,335,145,361,375,165,342,336,522,336,151,556,346,321,364,116]},{"cnt":18,"course":"Rainbow Hills Golf Course","date":"2026-12-07","hcpSnap":["","","","","","","","","","","","","","","","","",""],"id":1796642714956,"needPar":true,"parSnap":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"players":[{"holes":{},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1796642714956,"ydSnap":["","","","","","","","","","","","","","","","","",""]},{"cnt":18,"course":"Gading Raya Golf Club","date":"2026-12-05","hcpSnap":["","","","","","","","","","","","","","","","","",""],"id":1796448424450,"needPar":true,"parSnap":[4,5,3,4,4,4,3,5,4,5,4,3,4,3,4,4,4,5],"players":[{"holes":{"1":{"fw":"O","over":2,"pen":0,"putt":3},"10":{"fw":"X","over":1,"pen":0,"putt":2},"11":{"fw":"O","over":0,"pen":0,"putt":2},"12":{"fw":null,"over":0,"pen":0,"putt":null},"13":{"fw":"X","over":1,"pen":0,"putt":2},"14":{"fw":null,"over":1,"pen":0,"putt":null},"15":{"fw":"O","over":1,"pen":0,"putt":2},"16":{"fw":"O","over":1,"pen":0,"putt":2},"17":{"fw":"O","over":0,"pen":0,"putt":2},"18":{"fw":"O","over":1,"pen":0,"putt":2},"2":{"fw":"O","over":2,"pen":0,"putt":1},"3":{"fw":null,"over":0,"pen":0,"putt":null},"4":{"fw":"O","over":0,"pen":0,"putt":1},"5":{"fw":"X","over":1,"pen":0,"putt":2},"6":{"fw":"X","over":1,"pen":0,"putt":2},"7":{"fw":null,"over":0,"pen":0,"putt":null},"8":{"fw":"X","over":1,"pen":0,"putt":2},"9":{"fw":"O","over":0,"pen":0,"putt":0}},"name":"Son"}],"pos":17,"start":1,"tee":"White","time":"","updated":1796466677620,"ydSnap":["","","","","","","","","","","","","","","","","",""]},{"cnt":18,"course":"Gading Raya Golf Club","date":"2026-12-04","hcpSnap":["","","","","","","","","","","","","","","","","",""],"id":1796398272945,"needPar":true,"parSnap":[4,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"players":[{"holes":{"1":{"fw":null,"over":null,"pen":0,"putt":null}},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1796398310040,"ydSnap":["","","","","","","","","","","","","","","","","",""]},{"cnt":18,"course":"Tigaraksa (Takara)","date":"2026-11-29","hcpSnap":[8,18,16,12,14,4,2,6,10,13,3,17,11,1,5,15,7,9],"id":1795926945599,"needPar":false,"parSnap":[5,4,5,4,3,4,4,3,4,4,5,4,3,5,4,4,4,3],"players":[{"holes":{"1":{"fw":"X","over":2,"pen":0,"putt":2},"10":{"fw":null,"over":3,"pen":0,"putt":null},"11":{"fw":null,"over":3,"pen":0,"putt":null},"12":{"fw":"O","over":1,"pen":0,"putt":2},"13":{"fw":null,"over":1,"pen":0,"putt":2},"14":{"fw":"O","over":1,"pen":0,"putt":2},"15":{"fw":"X","over":2,"pen":0,"putt":3},"16":{"fw":"O","over":0,"pen":0,"putt":1},"17":{"fw":"O","over":2,"pen":0,"putt":2},"18":{"fw":null,"over":0,"pen":0,"putt":2},"2":{"fw":"O","over":2,"pen":0,"putt":3},"3":{"fw":"O","over":1,"pen":0,"putt":3},"4":{"fw":"O","over":1,"pen":0,"putt":2},"5":{"fw":null,"over":1,"pen":0,"putt":2},"6":{"fw":"O","over":0,"pen":0,"putt":1},"7":{"fw":"O","over":2,"pen":0,"putt":3},"8":{"fw":null,"over":1,"pen":0,"putt":2},"9":{"fw":"X","over":3,"pen":0,"putt":3}},"name":"Son"}],"pos":8,"start":1,"tee":"White","time":"","updated":1795943921819,"ydSnap":[507,320,472,335,145,361,375,165,342,336,522,336,151,556,346,321,364,116]},{"cnt":18,"course":"Tigaraksa (Takara)","date":"2026-11-22","hcpSnap":[8,18,16,12,14,4,2,6,10,13,3,17,11,1,5,15,7,9],"id":1795322158041,"needPar":false,"parSnap":[5,4,5,4,3,4,4,3,4,4,5,4,3,5,4,4,4,3],"players":[{"holes":{"1":{"fw":null,"over":3,"pen":0,"putt":null},"10":{"fw":null,"over":3,"pen":0,"putt":null},"11":{"fw":null,"over":2,"pen":0,"putt":null},"12":{"fw":null,"over":3,"pen":0,"putt":null},"13":{"fw":null,"over":2,"pen":0,"putt":null},"14":{"fw":null,"over":2,"pen":0,"putt":null},"15":{"fw":null,"over":1,"pen":0,"putt":null},"16":{"fw":null,"over":1,"pen":0,"putt":null},"17":{"fw":"X","over":1,"pen":0,"putt":null},"18":{"fw":null,"over":2,"pen":0,"putt":null},"2":{"fw":null,"over":0,"pen":0,"putt":null},"3":{"fw":null,"over":2,"pen":0,"putt":null},"4":{"fw":null,"over":0,"pen":0,"putt":null},"5":{"fw":null,"over":3,"pen":0,"putt":null},"6":{"fw":null,"over":3,"pen":0,"putt":null},"7":{"fw":null,"over":2,"pen":0,"putt":null},"8":{"fw":null,"over":1,"pen":0,"putt":null},"9":{"fw":null,"over":2,"pen":0,"putt":null}},"name":"Son"}],"pos":17,"start":1,"tee":"White","time":"","updated":1795337283951,"ydSnap":[507,320,472,335,145,361,375,165,342,336,522,336,151,556,346,321,364,116]},{"cnt":18,"course":"Tigaraksa (Takara)","date":"2026-11-21","hcpSnap":[8,18,16,12,14,4,2,6,10,13,3,17,11,1,5,15,7,9],"id":1795262916719,"needPar":false,"parSnap":[5,4,5,4,3,4,4,3,4,4,5,4,3,5,4,4,4,3],"players":[{"holes":{},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1795262916719,"ydSnap":[507,320,472,335,145,361,375,165,342,336,522,336,151,556,346,321,364,116]},{"cnt":18,"course":"Gunung Geulis (EAST)","date":"2026-11-16","hcpSnap":["","","","","","","","","","","","","","","","","",""],"id":1794804179977,"needPar":true,"parSnap":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"players":[{"holes":{},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1794804179977,"ydSnap":["","","","","","","","","","","","","","","","","",""]},{"cnt":18,"course":"Gunung Geulis (WEST)","date":"2026-11-16","hcpSnap":["","","","","","","","","","","","","","","","","",""],"id":1794804164569,"needPar":true,"parSnap":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"players":[{"holes":{},"name":"Son"}],"pos":0,"start":1,"tee":"White","time":"","updated":1794804164571,"ydSnap":["","","","","","","","","","","","","","","","","",""]},{"cnt":18,"course":"Parahyangan Golf Bandung","date":"2026-11-15","hcpSnap":[11,7,15,1,17,5,9,13,3,16,14,10,18,2,8,6,12,4],"id":1763193600000,"needPar":false,"parSnap":[4,5,4,4,3,5,4,3,4,4,4,3,4,5,3,4,5,4],"players":[{"holes":{"1":{"fw":null,"over":1,"pen":0,"putt":null},"10":{"fw":"O","over":1,"pen":0,"putt":null},"11":{"fw":"O","over":1,"pen":0,"putt":null},"12":{"fw":null,"over":1,"pen":0,"putt":null},"13":{"fw":"O","over":2,"pen":0,"putt":null},"14":{"fw":null,"over":2,"pen":0,"putt":null},"15":{"fw":null,"over":1,"pen":0,"putt":null},"16":{"fw":null,"over":2,"pen":0,"putt":null},"17":{"fw":null,"over":3,"pen":0,"putt":null},"18":{"fw":null,"over":2,"pen":0,"putt":null},"2":{"fw":"O","over":3,"pen":0,"putt":null},"3":{"fw":"X","over":3,"pen":0,"putt":null},"4":{"fw":"X","over":2,"pen":0,"putt":null},"5":{"fw":null,"over":1,"pen":0,"putt":null},"6":{"fw":"O","over":1,"pen":0,"putt":null},"7":{"fw":"O","over":2,"pen":0,"putt":null},"8":{"fw":null,"over":2,"pen":0,"putt":null},"9":{"fw":null,"over":0,"pen":0,"putt":null}},"name":"Son"}],"pos":17,"start":2,"tee":"White","time":"","updated":1763210000000,"ydSnap":[351,503,390,435,162,536,355,147,374,370,390,184,249,547,179,420,527,376]},{"cnt":18,"course":"Jatinangor National Golf & Resort","date":"2026-11-14","hcpSnap":[4,18,2,12,14,10,6,8,16,9,17,15,3,1,11,5,7,13],"id":1763107200000,"needPar":false,"parSnap":[4,5,4,3,5,3,4,3,5,4,5,3,4,4,3,4,4,5],"players":[{"holes":{"1":{"fw":null,"over":1,"pen":0,"putt":null},"10":{"fw":null,"over":1,"pen":0,"putt":null},"11":{"fw":null,"over":2,"pen":0,"putt":null},"12":{"fw":null,"over":1,"pen":0,"putt":null},"13":{"fw":null,"over":2,"pen":0,"putt":null},"14":{"fw":null,"over":2,"pen":0,"putt":null},"15":{"fw":null,"over":1,"pen":0,"putt":null},"16":{"fw":null,"over":1,"pen":0,"putt":null},"17":{"fw":null,"over":3,"pen":0,"putt":null},"18":{"fw":null,"over":2,"pen":0,"putt":null},"2":{"fw":null,"over":1,"pen":0,"putt":null},"3":{"fw":null,"over":2,"pen":0,"putt":null},"4":{"fw":null,"over":2,"pen":0,"putt":null},"5":{"fw":null,"over":1,"pen":0,"putt":null},"6":{"fw":null,"over":1,"pen":0,"putt":null},"7":{"fw":null,"over":0,"pen":0,"putt":null},"8":{"fw":null,"over":0,"pen":0,"putt":null},"9":{"fw":null,"over":1,"pen":0,"putt":null}},"name":"Son"}],"pos":17,"start":1,"tee":"White","time":"","updated":1763210100000,"ydSnap":[393,509,376,136,478,154,421,140,479,374,516,164,364,363,164,371,371,475]},{"cnt":18,"course":"Tigaraksa (Takara)","date":"2026-11-07","hcpSnap":[8,18,16,12,14,4,2,6,10,13,3,17,11,1,5,15,7,9],"id":1762502280000,"needPar":false,"parSnap":[5,4,5,4,3,4,4,3,4,4,5,4,3,5,4,4,4,3],"players":[{"holes":{"1":{"fw":null,"over":3,"pen":0,"putt":null},"10":{"fw":null,"over":0,"pen":0,"putt":null},"11":{"fw":null,"over":2,"pen":0,"putt":null},"12":{"fw":null,"over":3,"pen":0,"putt":null},"13":{"fw":null,"over":0,"pen":0,"putt":null},"14":{"fw":null,"over":1,"pen":0,"putt":null},"15":{"fw":null,"over":0,"pen":0,"putt":null},"16":{"fw":null,"over":1,"pen":0,"putt":null},"17":{"fw":null,"over":2,"pen":0,"putt":null},"18":{"fw":null,"memo":"뒷땅, 훅, 슬라이스, 탑볼, 쌐크, 굿샷, 3퍼트, 벙커","over":0,"pen":0,"putt":null},"2":{"fw":null,"over":1,"pen":0,"putt":null},"3":{"fw":null,"over":3,"pen":0,"putt":null},"4":{"fw":null,"over":1,"pen":0,"putt":null},"5":{"fw":null,"over":0,"pen":0,"putt":null},"6":{"fw":null,"over":2,"pen":0,"putt":null},"7":{"fw":null,"over":2,"pen":0,"putt":null},"8":{"fw":null,"over":2,"pen":0,"putt":null},"9":{"fw":null,"over":1,"pen":0,"putt":null}},"name":"Son"}],"pos":17,"start":1,"tee":"White","time":"11:38","updated":1796651832856,"ydSnap":[507,320,472,335,145,361,375,165,342,336,522,336,151,556,346,321,364,116]}],"courses":{"Gading Raya Golf Club":{"city":"Tangerang","hcp":["","","","","","","","","","","","","","","","","",""],"par":[4,5,3,4,4,4,3,5,4,5,4,3,4,3,4,4,4,5],"src":"라운드 중 입력","yds":{}},"Rainbow Hills Golf Course":{"city":"Bogor","hcp":["","","","","","","","","","","","","","","","","",""],"par":[4,4,4,5,4,3,4,3,5,4,5,3,4,3,4,4,5,4],"src":"라운드 중 입력","yds":{}}}};
 const LS_SEEDED="golf_seeded_v1";
+const LS_D="golf_diary_v1";
+/* ---------- 골프일기: 라운드 뒤에 쓴 글을 라운드에 붙여 보관 ---------- */
+let diaries=lsGet(LS_D,[]);
+function saveDiaries(){lsSet(LS_D,diaries)}
+function diaryOf(r){return r?diaries.find(d=>d.roundId===r.id)||null:null}
+function diaryDate(text){
+  const m=text.match(/(20\d\d)[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/); if(!m)return null;
+  return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+}
+function diaryTarget(text){
+  const d=diaryDate(text);
+  if(d){const list=rounds.filter(r=>r.date===d);
+    if(list.length>1){const low=text.toLowerCase();const hit=list.find(r=>low.includes(r.course.split(" ")[0].toLowerCase()));return {date:d,r:hit||list[0]}}
+    return {date:d,r:list[0]||null}}
+  return {date:null,r:cur()};
+}
+function diaryTemplate(r){
+  return (r?r.date+" · "+rName(r):today())+"\n\nㅇ 오늘의 패인\n- \n\nㅇ 오늘의 잘된 점\n- \n\nㅇ 현장에서 고친 점\n- \n\nㅇ 연습 방향\n- ";
+}
+function diaryLines(text){   /* 보고서용: 제목줄(날짜)은 빼고, ㅇ 줄은 그대로, - 줄은 들여쓰기 */
+  return text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).filter((x,i)=>!(i===0&&diaryDate(x)))
+    .map(x=>/^[-•·]/.test(x)?"   · "+x.replace(/^[-•·]\s*/,""):x.replace(/^[ㅇo○]\s*/,"○ "));
+}
 function setSync(t,ok){const s=$("sync");if(s){s.textContent=t;s.style.color=ok?"var(--ok)":"var(--mute)"}}
 function saveRounds(r){ if(r){r.updated=Date.now()} lsSet(LS_R,rounds) }
 function saveCourses(cu){ lsSet(LS_C,cu) }
@@ -1175,6 +1221,10 @@ function reportModel(r){
   im.push("(다음 목표) 더블 이상 "+(dp>4?"4홀 이하":"현 수준 유지")+" — 달성 시 80대 예상");
   if(a.puttN<a.played*0.6)im.push("(기록) 퍼트 기록이 "+a.puttN+"홀뿐. 원인 분석에 한계 — 전 홀 입력 권장");
   push("Ⅹ. 시사점",im);
+  const dy=diaryOf(r);
+  if(dy)push("Ⅺ. 라운드 일기 (본인 작성)",diaryLines(dy.text));
+  const prevD=diaries.filter(d=>d.roundId!==r.id&&d.date<=r.date).sort((x,y)=>y.date.localeCompare(x.date)).slice(0,3);
+  if(prevD.length)push("[붙임] 지난 라운드 일기 (최근 "+prevD.length+"건)",prevD.flatMap(d=>["■ "+d.date+" "+d.course].concat(diaryLines(d.text))));
 
   const ms=seq.filter(h=>{const e=p.holes[h];return e&&(e.memo||missShots(e).length||(e.mind||[]).length)});
   if(ms.length)push("[붙임] 이번 라운드 홀별 기록 (실수 · 메모)",ms.map(h=>{const e=p.holes[h];const mt=missText(e);
@@ -1209,7 +1259,8 @@ function analysisText(r,short){
   L.push("["+m.title+"]"); L.push(m.sub); L.push("");
   m.sections.forEach(sec=>{
     L.push(sec.h);
-    sec.items.forEach(x=>L.push("- "+x));
+    const raw=/일기/.test(sec.h);
+    sec.items.forEach(x=>L.push(raw?x:"- "+x));
     const tbs=sec.table?(Array.isArray(sec.table)?sec.table:[sec.table]):[];
     tbs.forEach(tb=>{
       L.push("  "+tb.head.join(" | "));
@@ -1486,7 +1537,11 @@ async function docxReport(r){
   let figNo=0;
   for(const sec of m.sections){
     body+=wPara(wRun(sec.h,{b:true,sz:32,c:"1F3864"}),{jc:"left",line:440,before:240,after:100,bdr:true});
+    const raw=/일기/.test(sec.h);   /* 골프일기: 본인이 쓴 글이라 글머리 없이 원문 모양대로 */
     sec.items.forEach(t=>{
+      if(raw){const sub=/^\s+·\s*/.test(t);
+        body+=sub?wPara(wRun("·")+WTAB+wRun(t.replace(/^\s+·\s*/,"")),{ind:800,hang:300,tab:800,after:30})
+                 :wPara(wRun(t,{b:true}),{ind:100,before:60,after:30});return}
       body+=wPara(wRun("▪")+WTAB+kwRuns(t,{}),{ind:400,hang:400,tab:400,after:50});
     });
     if(sec.chart==="CHART_TREND"){
@@ -1633,6 +1688,12 @@ function histSheet(){
   rounds.slice().reverse().forEach(r=>r.players.forEach(p=>{const a=analyze(r,p);if(!a.played)return;rows.push([r.date,r.course,r.tee,r.time,r.start,p.name,a.strokes,a.over,a.tri,a.dbl,a.bog,a.pars+a.birdie,a.fwPct??"",a.puttN?a.putts:"",a.puttN?a.p3putt:"",a.pen,a.played===18?a.strokes-89:""])}));
   const ws=XLSX.utils.aoa_to_sheet(rows); ws["!cols"]=rows[0].map(()=>({wch:10})); return ws;
 }
+function diarySheet(){
+  const rows=[["일자","코스","타수","오버파","골프일기"]];
+  diaries.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>{const r=rounds.find(x=>x.id===d.roundId);const a=r?analyze(r,r.players[0]):null;
+    rows.push([d.date,d.course||"",a?a.strokes:"",a?fmtOver(a.over):"",d.text])});
+  const ws=XLSX.utils.aoa_to_sheet(rows); ws["!cols"]=[{wch:11},{wch:28},{wch:6},{wch:7},{wch:90}]; return ws;
+}
 function memoSheet(list){
   const rows=[["일자","코스","홀","플레이순서","Par","타수","오버파","결과","페어웨이","퍼트","벌타","실수 샷","실수 원인","판단·멘탈","메모"]];
   list.forEach(r=>{const seq=seqHoles(r.start,r.cnt);const p=r.players[0];if(!p)return;
@@ -1662,6 +1723,7 @@ async function xlsxBlob(all){
   XLSX.utils.book_append_sheet(wb,histSheet(),"히스토리");
   XLSX.utils.book_append_sheet(wb,missSheet(list),"실수 분석");
   XLSX.utils.book_append_sheet(wb,memoSheet(list),"홀 메모");
+  if(diaries.length)XLSX.utils.book_append_sheet(wb,diarySheet(),"골프일기");
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
   return {name:all?"골프기록_전체_"+today()+".xlsx":"골프기록_"+sheetName(list[0])+".xlsx",
     blob:new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})};
@@ -1718,7 +1780,7 @@ async function autoSend(){
   try{
     const doc=await docxReport(r);
     /* 내용이 바뀌면 새 메일, 같은 내용이면 중복 방지 */
-    const sig=crc32(new TextEncoder().encode(JSON.stringify([p.holes,r.parSnap]))).toString(16);
+    const sig=crc32(new TextEncoder().encode(JSON.stringify([p.holes,r.parSnap,(diaryOf(r)||{}).text]))).toString(16);
     const payload={key:relayKey(),to:mailTo(),
       subject:"[골프 라운드 분석] "+r.date+" "+rName(r)+" "+a.strokes+"타 ("+fmtOver(a.over)+")",
       body:analysisText(r),filename:docName(r),fileB64:await blobB64(doc),
@@ -1761,6 +1823,7 @@ async function exportXlsx(all,share){
   XLSX.utils.book_append_sheet(wb,histSheet(),"히스토리");
   XLSX.utils.book_append_sheet(wb,missSheet(list),"실수 분석");
   XLSX.utils.book_append_sheet(wb,memoSheet(list),"홀 메모");
+  if(diaries.length)XLSX.utils.book_append_sheet(wb,diarySheet(),"골프일기");
   const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
   const fn=all?"골프기록_전체_"+today()+".xlsx":"골프기록_"+sheetName(list[0])+".xlsx";
   const mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -1794,9 +1857,48 @@ $("b-xlsall2").onclick=()=>exportXlsx(true,false);
 $("b-xlsall3").onclick=()=>exportXlsx(true,false);
 $("b-xlsallshare").onclick=()=>exportXlsx(true,true);
 $("b-xlsallshare2").onclick=()=>exportXlsx(true,true);
-$("b-json").onclick=()=>handoff("골프기록_백업_"+today()+".json",JSON.stringify({rounds,courses:lsGet(LS_C,{})},null,1),"application/json");
+$("b-json").onclick=()=>handoff("골프기록_백업_"+today()+".json",JSON.stringify({rounds,courses:lsGet(LS_C,{}),diaries},null,1),"application/json");
+let dEdit=null;   /* 수정 중인 일기 id */
+function paintDiaryTarget(){
+  const t=diaryTarget($("d-text").value||""); const el=$("d-target");
+  if(!$("d-text").value.trim()){el.textContent="";return}
+  el.innerHTML=t.r?"→ <b>"+t.r.date+" "+esc(rName(t.r))+"</b> 라운드에 붙습니다"+(diaryOf(t.r)&&diaryOf(t.r).id!==dEdit?" (이미 일기가 있어 <b>덮어씁니다</b>)":""):
+    t.date?"→ "+t.date+" 라운드 기록이 없어 날짜만으로 보관합니다":"→ 날짜를 못 찾아 현재 라운드가 없으면 오늘 날짜로 보관합니다";
+}
+$("d-text").addEventListener("input",paintDiaryTarget);
+$("b-dtpl").onclick=()=>{const ta=$("d-text");if(ta.value.trim()&&!/^\s*$/.test(ta.value)){toast("칸을 비운 뒤 누르세요");return}ta.value=diaryTemplate(cur());paintDiaryTarget();ta.focus()};
+$("b-dpaste").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast("클립보드가 비어 있습니다");return}$("d-text").value=t;paintDiaryTarget();toast("붙여넣었습니다 — 내용을 확인하고 저장")}catch(e){toast("붙여넣기 권한이 없습니다. 칸을 길게 눌러 붙여넣기 하세요")}};
+$("b-dsave").onclick=()=>{
+  const text=$("d-text").value.trim(); if(!text){toast("내용이 없습니다");return}
+  const t=diaryTarget(text), r=t.r;
+  const old=dEdit?diaries.find(d=>d.id===dEdit):(r?diaryOf(r):null);
+  if(old){old.text=text;old.date=r?r.date:(t.date||old.date);old.course=r?rName(r):old.course;old.roundId=r?r.id:old.roundId;old.updated=Date.now()}
+  else diaries.unshift({id:Date.now(),date:r?r.date:(t.date||today()),course:r?rName(r):"",roundId:r?r.id:null,text,updated:Date.now()});
+  saveDiaries(); if(r)saveRounds(r); dEdit=null; $("d-text").value=""; $("d-target").textContent=""; renderDiary();
+  toast(r?"저장 — "+r.date+" 라운드 일기":"저장 — 날짜만으로 보관");
+};
+function renderDiary(){
+  const box=$("d-list"); box.innerHTML="";
+  if(!diaries.length){box.innerHTML="<p class='hint'>아직 일기가 없습니다.</p>";return}
+  diaries.slice().sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id)).forEach(d=>{
+    const r=rounds.find(x=>x.id===d.roundId); const a=r?analyze(r,r.players[0]):null;
+    const el=document.createElement("div"); el.className="card dcard";
+    el.innerHTML=`<div class="dh"><div>${d.date} ${esc(d.course||"")}</div><span>${a?a.strokes+"타 ("+fmtOver(a.over)+")":"라운드 기록 없음"}${r&&r.mail&&r.mail.st!=="fail"?" · 보고서 발송됨":""}</span></div>
+      <pre>${esc(d.text).replace(/^(ㅇ|○)\s*(.+)$/gm,"<b>$1 $2</b>")}</pre>
+      <div class="row"><button class="btn small" data-e="${d.id}">수정</button><button class="btn small warn" data-x="${d.id}">삭제</button>${r?`<button class="btn small" data-s="${d.id}" style="margin-left:auto">⚡ 이 라운드 보고서 ${r.mail?"다시 ":""}보내기</button>`:""}</div>`;
+    box.appendChild(el)});
+  box.onclick=async ev=>{const b=ev.target.closest("button");if(!b)return;
+    if(b.dataset.e){const d=diaries.find(x=>x.id==b.dataset.e);dEdit=d.id;$("d-text").value=d.text;paintDiaryTarget();window.scrollTo(0,0);$("d-text").focus();return}
+    if(b.dataset.x){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 삭제?";toast("한 번 더 누르면 삭제됩니다");setTimeout(()=>{b.dataset.armed="";b.textContent="삭제"},2500);return}
+      diaries=diaries.filter(x=>x.id!=b.dataset.x);saveDiaries();renderDiary();toast("삭제됨");return}
+    if(b.dataset.s){const d=diaries.find(x=>x.id==b.dataset.s);curId=d.roundId;lsSet(LS_CUR,curId);
+      if(!relayUrl()){toast("설정 탭에 중계 주소를 먼저 넣어 주세요");return}
+      b.disabled=true;const o=b.textContent;b.textContent="보내는 중…";await autoSend();b.disabled=false;b.textContent=o;renderDiary()}
+  };
+}
 $("f-restore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.rounds))throw 0;
   const ids=new Set(rounds.map(r=>r.id));j.rounds.forEach(r=>{if(!ids.has(r.id)){rounds.push(r);saveRounds(r)}});rounds.sort((a,b)=>b.id-a.id);
+  if(Array.isArray(j.diaries)){const dd=new Set(diaries.map(d=>d.id));j.diaries.forEach(d=>{if(!dd.has(d.id))diaries.push(d)});saveDiaries()}
   const cu=Object.assign(lsGet(LS_C,{}),j.courses||{});saveCourses(cu);lsSet(LS_R,rounds);if(!curId&&rounds[0]){curId=rounds[0].id;lsSet(LS_CUR,curId)}
   fillSetup();toast("복원 완료: "+rounds.length+"개 라운드")}catch(err){toast("백업 파일 형식이 맞지 않습니다")}e.target.value=""};
 $("b-mail").onclick=sendMail;
@@ -1818,14 +1920,14 @@ $("b-share").onclick=async()=>{const r=cur();if(!r)return;
 /* ---------- 화면 전환 ---------- */
 function go(s){document.querySelectorAll("main section").forEach(x=>x.hidden=x.id!=="scr-"+s);
   document.querySelectorAll("header nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===s?"page":"false"));
-  if(s==="hole")renderHole();if(s==="sum")renderSum();if(s==="setup")fillSetup();if(s==="log")renderLog();
+  if(s==="hole")renderHole();if(s==="sum")renderSum();if(s==="setup")fillSetup();if(s==="log")renderLog();if(s==="diary")renderDiary();
   /* 샌드박스 미리보기(iframe)에서는 주소 변경이 차단되므로 실패해도 그냥 넘어간다 */
   if(location.hash!=="#"+s){try{history.replaceState(null,"","#"+s)}catch(e){}}
   window.scrollTo(0,0)}
 document.querySelectorAll("header nav button").forEach(b=>b.onclick=()=>go(b.dataset.go));
-window.addEventListener("hashchange",()=>{const s=location.hash.slice(1);if(["setup","hole","sum","log"].includes(s))go(s)});
+window.addEventListener("hashchange",()=>{const s=location.hash.slice(1);if(["setup","hole","sum","log","diary"].includes(s))go(s)});
 fillSetup();
-(()=>{const s=location.hash.slice(1);go(["setup","hole","sum","log"].includes(s)?s:(editable(cur())&&cur().players.some(p=>Object.keys(p.holes).length)?"hole":cur()?"sum":"setup"))})();
+(()=>{const s=location.hash.slice(1);go(["setup","hole","sum","log","diary"].includes(s)?s:(editable(cur())&&cur().players.some(p=>Object.keys(p.holes).length)?"hole":cur()?"sum":"setup"))})();
 function initLocal(){
   try{
     if(!localStorage.getItem(LS_SEEDED)){
