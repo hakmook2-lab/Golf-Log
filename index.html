@@ -84,20 +84,20 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .gdbtn{width:100%;margin-top:8px;background:#eef4ff;border-color:#b9cdf5;color:#1f3864;font-size:14px}
 #guide .pick-box{max-height:90vh}
 .gd-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
-.gd-head .t{font-size:18px;font-weight:700}.gd-head .t small{font-size:13px;font-weight:500;color:var(--mute);margin-left:6px}
-.gd-head button{font:inherit;font-size:18px;width:40px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
-.gd-sub{font-size:13px;color:var(--mute);margin-bottom:8px}
+.gd-head .t{font-size:24px;font-weight:700}.gd-head .t small{font-size:16px;font-weight:500;color:var(--mute);margin-left:6px}
+.gd-head button{font:inherit;font-size:20px;width:44px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
+.gd-sub{font-size:15px;color:var(--mute);margin-bottom:10px}
 .gd-sub .hard{color:#c00000;font-weight:700}
-.gd-wrap{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:start}
+.gd-wrap{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:start}
 @media (max-width:360px){.gd-wrap{grid-template-columns:100px 1fr}}
 .gd-map svg{width:100%;height:auto;display:block;background:#f1f6ea;border:1px solid var(--line);border-radius:8px}
-.gd-sec{margin-top:8px}.gd-sec .lb{font-size:12px;font-weight:700;color:#1f3864;margin-bottom:3px}
+.gd-sec{margin-top:8px}.gd-sec .lb{font-size:15px;font-weight:700;color:#1f3864;margin-bottom:6px}
 .gd-dist{font-size:14px}.gd-dist b{color:#c00000;font-size:16px}
 .gd-dist .ts{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle}
 .gd-dist .ts button{width:28px;height:26px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;background:var(--card);cursor:pointer}
-.gd-list{margin:0;padding:0;list-style:none;font-size:14px;line-height:1.45}
-.gd-list li{display:flex;gap:6px}.gd-list li i{flex:0 0 18px;height:18px;border-radius:50%;background:#1f3864;color:#fff;font:700 11px/18px system-ui;text-align:center;font-style:normal;margin-top:2px}
-.gd-tip{background:#eaf2fb;border:1px solid #b9cdf5;border-radius:8px;padding:8px 10px;font-size:14px;font-weight:600;color:#1f3864;margin-top:8px}
+.gd-list{margin:0;padding:0;list-style:none;font-size:18px;line-height:1.5;font-weight:500}
+.gd-list li{display:flex;gap:8px;margin-bottom:4px}.gd-list li i{flex:0 0 22px;height:22px;border-radius:50%;background:#1f3864;color:#fff;font:700 13px/22px system-ui;text-align:center;font-style:normal;margin-top:3px}
+.gd-tip{background:#eaf2fb;border:1px solid #b9cdf5;border-radius:8px;padding:10px 12px;font-size:18px;font-weight:600;color:#1f3864;margin-top:12px;line-height:1.45}
 .gd-tip.auto{font-weight:500}
 .gd-warn{background:#fff3f3;border:1px solid #f1b8b8;border-radius:8px;padding:7px 10px;font-size:13.5px;color:#9b1c1c;margin-top:8px}
 .gd-hist{font-size:13.5px;line-height:1.45}.gd-hist b{color:#1f3864}
@@ -105,7 +105,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .gd-chips{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
 .gd-chips button{height:30px;padding:0 10px;border:1px solid var(--blue);border-radius:999px;background:var(--card);color:var(--blue);font:inherit;font-size:12.5px;cursor:pointer;touch-action:manipulation}
 .gd-src{font-size:11.5px;color:var(--mute);margin-top:8px}
-.gd-close{width:100%;margin-top:10px}
+.gd-close{width:100%;margin-top:12px;font-size:17px;height:46px}
 #saveask .q{font-size:20px;font-weight:700;margin-bottom:6px}
 #saveask .d{font-size:15px;line-height:1.5;color:var(--mute);margin-bottom:14px}
 #saveask .btn{width:100%;min-height:54px;margin-top:8px}
@@ -1028,38 +1028,20 @@ function renderGuide(){
   else if(par===3)dist="한 번에 <b>"+m+"m</b>";
   else if(par===5)dist="티샷 "+ts+"m + 두 번째 150m 가정 → 세 번째 샷 <b>"+Math.max(m-ts-150,0)+"m</b>";
   else dist="티샷 "+ts+"m 가정 → 남은 거리 <b>"+Math.max(m-ts,0)+"m</b>";
-  const hist=holeHistory(r,h), note=holeNotes[noteKey(r.course,h)]||"";
   const items=g?g.items:[];
   box.innerHTML=
    '<div class="gd-head"><button id="gd-prev" aria-label="이전 홀">◀</button><div class="t">'+esc(holeLabel)+'<small>파 '+par+'</small></div><button id="gd-next" aria-label="다음 홀">▶</button></div>'+
-   '<div class="gd-sub">'+esc(rName(r))+' · '+esc(r.tee)+' 티 '+(m?m+'m ('+ydv+'yd)':'거리 미입력')+' · '+(hcp?'난이도 <span class="'+(hcp<=3?'hard':'')+'">'+hcp+'/18</span>':'난이도 -')+'</div>'+
+   '<div class="gd-sub">'+esc(rName(r))+' · '+esc(r.tee)+' 티 '+(m?m+'m':'거리 미입력')+' · '+(hcp?'난이도 <span class="'+(hcp<=3?'hard':'')+'">'+hcp+'/18</span>':'난이도 -')+'</div>'+
    '<div class="gd-wrap"><div class="gd-map">'+guideSvg(par,m||(par===3?150:par===4?330:450),g)+'</div><div>'+
-     '<div class="gd-sec"><div class="lb">거리 계산</div><div class="gd-dist">'+dist+
-       (par>=4?'<span class="ts"><button id="gd-tsm">−</button><span style="font-size:12px">티샷 '+ts+'m</span><button id="gd-tsp">+</button></span>':'')+'</div></div>'+
-     (items.length?'<div class="gd-sec"><div class="lb">연못 · 벙커 · 지형</div><ul class="gd-list">'+items.map((x,i)=>'<li><i>'+(i+1)+'</i><span>'+esc(x)+'</span></li>').join('')+'</ul></div>':
-       '<div class="gd-sec"><div class="lb">연못 · 벙커 · 지형</div><div class="hint" style="margin:0">이 홀의 위치 자료는 아직 없습니다. 라운드 뒤 아래 메모에 적어 두면 다음부터 여기에 표시됩니다.</div></div>')+
+     (items.length?'<div class="gd-sec"><div class="lb">물 · 벙커 · 그린</div><ul class="gd-list">'+items.map((x,i)=>'<li><i>'+(i+1)+'</i><span>'+esc(x)+'</span></li>').join('')+'</ul></div>':
+       '<div class="gd-sec"><div class="lb">물 · 벙커 · 그린</div><div class="hint" style="margin:0;font-size:16px">이 홀의 물 · 벙커 자료는 아직 없습니다.</div></div>')+
    '</div></div>'+
-   (g&&g.tip?'<div class="gd-tip">공략 참고: '+esc(g.tip)+'</div>':'')+
-   '<div class="gd-tip auto">'+autoTip(par,m||(par===3?150:par===4?330:450),+hcp||0).map(x=>'· '+esc(x)).join('<br>')+'</div>'+
-   (cg&&cg.note?'<div class="gd-warn">'+cg.note.map(x=>'◇ '+esc(x)).join('<br>')+'</div>':'')+
-   '<div class="gd-sec"><div class="lb">지난 기록 — 이 홀</div><div class="gd-hist">'+(hist?
-      '<b>'+hist.n+'회</b> 평균 '+fmtOver(Math.round(hist.avg*10)/10)+' · 최근 '+esc(hist.last.join(', '))+
-      (hist.top.length?'<br>실수: '+esc(hist.top.map(([k,v])=>k+' '+v+'회').join(' · ')):'')+
-      (hist.memos.length?'<br>메모: '+esc(hist.memos.join(' / ')):''):'아직 기록 없음')+'</div></div>'+
-   '<div class="gd-sec gd-note"><div class="lb">나의 공략 메모 (이 코스 · 이 홀)</div>'+
-     '<div class="gd-chips">'+NOTE_CHIPS.map(c=>'<button data-c="'+c+'">'+c+'</button>').join('')+'</div>'+
-     '<textarea id="gd-note" placeholder="예: 티샷 왼쪽 연못, 200m면 안전 · 그린 앞 벙커 깊음">'+esc(note)+'</textarea></div>'+
-   '<div class="gd-src">'+(cg&&cg.src?'자료: '+esc(cg.src):'자료: 점수표 거리 · 난이도(golfpass 등) 기반 자동 계산')+' · 바람 · 핀 위치 · 티 위치에 따라 달라집니다</div>'+
+   (g&&g.tip?'<div class="gd-tip">'+esc(g.tip).replace(' / ','<br>')+'</div>':'')+
    '<button class="btn gd-close" id="gd-close">닫기</button>';
   const seq=r.tmp?Array.from({length:18},(_,i)=>i+1):seqHoles(r.start,r.cnt);
   const i=seq.indexOf(h);
   $("gd-prev").onclick=()=>{gdState.h=seq[(i-1+seq.length)%seq.length];renderGuide()};
   $("gd-next").onclick=()=>{gdState.h=seq[(i+1)%seq.length];renderGuide()};
-  const tsm=$("gd-tsm"),tsp=$("gd-tsp");
-  if(tsm){tsm.onclick=()=>{setTeeShot(Math.max(100,teeShot()-10));renderGuide()};tsp.onclick=()=>{setTeeShot(Math.min(300,teeShot()+10));renderGuide()}}
-  const ta=$("gd-note");
-  ta.oninput=()=>{const k=noteKey(r.course,h);if(ta.value.trim())holeNotes[k]=ta.value;else delete holeNotes[k];lsSet(LS_HN,holeNotes)};
-  box.querySelectorAll(".gd-chips button").forEach(b=>b.onclick=()=>{ta.value=(ta.value.trim()?ta.value.trim()+" · ":"")+b.dataset.c;ta.dispatchEvent(new Event("input"))});
   $("gd-close").onclick=()=>{$("guide").hidden=true};
 }
 
