@@ -105,6 +105,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
 .gd-chips{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
 .gd-chips button{height:30px;padding:0 10px;border:1px solid var(--blue);border-radius:999px;background:var(--card);color:var(--blue);font:inherit;font-size:12.5px;cursor:pointer;touch-action:manipulation}
 .gd-src{font-size:11.5px;color:var(--mute);margin-top:8px}
+input.flash{outline:3px solid #e0a800;box-shadow:0 0 0 4px rgba(224,168,0,.35);background:#fff8e1}
 .gd-close{width:100%;margin-top:12px;font-size:17px;height:46px}
 #saveask .q{font-size:20px;font-weight:700;margin-bottom:6px}
 #saveask .d{font-size:15px;line-height:1.5;color:var(--mute);margin-bottom:14px}
@@ -287,7 +288,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
       </div>
     </div>
     <button class="btn primary wide" id="b-start" style="margin-top:12px">라운드 시작</button>
-    <div class="hint" style="text-align:right;margin-top:6px">앱 버전 v2026.12.29-c (공략 버튼 없음)</div>
+    <div class="hint" style="text-align:right;margin-top:6px">앱 버전 v2027.01.02-a</div>
   </div>
 
   <h2>코스 추가</h2>
@@ -315,12 +316,12 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outl
     </div>
     <label for="f-mail" style="margin-top:10px">분석 보고서 메일 받는 사람</label>
     <input id="f-mail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="hakmook.son@dslng.com">
-    <label for="f-relay" style="margin-top:10px">자동 발송 중계 주소 (Apps Script /exec)</label>
-    <input id="f-relay" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
-    <label for="f-relaykey" style="margin-top:10px">중계 비밀키</label>
-    <input id="f-relaykey" type="text" autocapitalize="off" spellcheck="false" placeholder="Apps Script에 넣은 값과 동일하게">
+    <label for="f-relay" style="margin-top:10px">자동 발송 중계 주소 (비워 두면 기본 주소 사용)</label>
+    <input id="f-relay" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="기본 주소 사용 중 (Apps Script /exec)">
+    <label for="f-relaykey" style="margin-top:10px">중계 비밀키 <span id="relaykey-state" class="hint" style="margin:0"></span></label>
+    <input id="f-relaykey" type="text" autocapitalize="off" spellcheck="false" placeholder="보고서 발송에 필요 — Apps Script의 SECRET 값">
     <div class="row" style="margin-top:8px"><button class="btn small" id="b-relaytest">중계 연결 테스트</button></div>
-    <p class="hint">중계 주소·비밀키는 이 기기에만 저장되며 앱 코드에는 들어가지 않습니다.</p>
+    <p class="hint">비밀키는 <b>이 기기에만</b> 저장됩니다. 홈 화면 아이콘을 새로 만들거나 브라우저 데이터를 지우면 비어지므로 그때 다시 넣어 주세요.</p>
     <label for="f-restore" style="margin-top:10px">백업 복원</label>
     <input id="f-restore" type="file" accept=".json">
     <p class="hint">기록은 <b>이 기기 브라우저</b>에만 저장됩니다. 기기를 바꾸거나 Safari 데이터를 지우면 사라지므로, 라운드가 끝날 때마다 <b>백업(JSON)</b>을 한 번씩 눌러 두세요. 다른 기기에서는 그 파일을 <b>백업 복원</b>으로 불러오면 그대로 이어집니다. 분석은 엑셀로 저장해 PC로 보내세요.</p>
@@ -829,6 +830,7 @@ const TEES=["Black","Blue","White","Red"];
 const LS_R="golf_rounds_v1", LS_C="golf_courses_v1", LS_CUR="golf_cur_v1", LS_MAIL="golf_mail_v1";
 const LS_RELAY="golf_relay_v1", LS_RKEY="golf_relaykey_v1";
 const MAIL_DEFAULT="hakmook.son@dslng.com";
+const RELAY_DEFAULT="https://script.google.com/macros/s/AKfycbx-GdxLxxN2bBgEBAqeZKR05VyBsD0ebGO8VwKcc7WC2vdjnngX_FA65eAyH__8Pz7E8Q/exec";
 
 /* ---------- 저장: 이 기기 브라우저(localStorage) 전용 ---------- */
 /* 이관 시드 — localStorage가 비어 있을 때 한 번만 심는다 (claude.ai 앱 기록 이관분) */
@@ -1093,7 +1095,7 @@ let rounds=lsGet(LS_R,[]); let curId=lsGet(LS_CUR,null);
 const cur=()=>rounds.find(r=>r.id===curId)||null;
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-let toastT; function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2200)}
+let toastT; function toast(m,ms){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),ms||2200)}
 
 /* ---------- 라운드 모델 ---------- */
 function seqHoles(start,cnt){const a=[];for(let i=0;i<cnt;i++)a.push(((start-1+i)%18)+1);return a}
@@ -1406,10 +1408,10 @@ function scheduleSaveAsk(r){
 }
 function openSaveAsk(r){
   clearTimeout(askT); askRound=r;
-  const a=analyze(r,r.players[0]), ok=!!relayUrl();
+  const a=analyze(r,r.players[0]), ok=!!relayKey();
   $("sa-q").textContent=r.cnt+"홀 입력 완료 — 저장할까요?";
   $("sa-d").textContent=a.strokes+"타 ("+fmtOver(a.over)+") · 퍼트 기록 "+a.puttN+"/"+r.cnt+"홀. "
-    +(ok?"저장하면 분석 보고서를 "+mailTo()+" 로 바로 보냅니다.":"메일 중계 주소가 없어 저장만 됩니다 (설정 탭에서 입력).");
+    +(ok?"저장하면 분석 보고서를 "+mailTo()+" 로 바로 보냅니다.":"중계 비밀키가 없어 저장만 됩니다 (설정 맨 아래에서 입력).");
   $("sa-yes").textContent=ok?"저장하고 보고서 보내기":"저장";
   $("saveask").hidden=false;
 }
@@ -1418,7 +1420,7 @@ $("sa-no").onclick=()=>{$("saveask").hidden=true;if(askRound){askRound.askLater=
 $("sa-yes").onclick=async()=>{
   $("saveask").hidden=true; const r=askRound; if(!r)return;
   r.savedAt=Date.now(); delete r.editOpen; saveRounds(r); go("sum");
-  if(relayUrl())await autoSend(); else toast("저장했습니다");
+  if(relayKey())await autoSend(); else toast("저장했습니다");
 };
 function openPick(){if(cur())$("pick").hidden=false}
 function closePick(){$("pick").hidden=true}
@@ -2305,7 +2307,8 @@ async function xlsxBlob(all){
     blob:new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})};
 }
 function blobB64(blob){return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(",")[1]);f.onerror=rej;f.readAsDataURL(blob)})}
-function relayUrl(){try{return (localStorage.getItem(LS_RELAY)||"").trim()}catch(e){return ""}}
+function relayUrl(){try{return (localStorage.getItem(LS_RELAY)||"").trim()||RELAY_DEFAULT}catch(e){return RELAY_DEFAULT}}
+function needRelay(){if(relayKey())return true;go("setup");const el=$("f-relaykey");setTimeout(()=>{el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");el.focus();setTimeout(()=>el.classList.remove("flash"),3000)},150);toast("보고서를 보내려면 중계 비밀키가 필요합니다. 설정 맨 아래 칸에 넣어 주세요",3500);return false}
 function relayKey(){try{return (localStorage.getItem(LS_RKEY)||"").trim()}catch(e){return ""}}
 async function relayPost(payload){
   const url=relayUrl(); if(!url)throw new Error("no-url");
@@ -2350,7 +2353,7 @@ async function autoSend(){
   const r=cur(); if(!r){toast("라운드가 없습니다");return}
   const p=r.players[0]; const a=p?analyze(r,p):null;
   if(!a||!a.played){toast("입력된 홀이 없습니다");return}
-  if(!relayUrl()){toast("설정 탭에 중계 주소를 먼저 넣어 주세요");go("setup");return}
+  if(!needRelay())return;
   saveRounds(r);
   const btn=$("b-auto"), old=btn.textContent; sending=true; btn.disabled=true; btn.textContent="보고서 만드는 중…";
   try{
@@ -2374,7 +2377,7 @@ async function autoSend(){
   }finally{sending=false;btn.disabled=false;btn.textContent=old;saveRounds(r);if(cur()===r)paintMail(r)}
 }
 async function relayTest(){
-  if(!relayUrl()){toast("중계 주소를 먼저 넣어 주세요");return}
+  if(!needRelay())return;
   const b=$("b-relaytest"), old=b.textContent; b.disabled=true; b.textContent="테스트 중…";
   try{
     const res=await relayPost({key:relayKey(),to:mailTo(),subject:"[골프] 중계 연결 테스트",
@@ -2468,7 +2471,7 @@ function renderDiary(){
     if(b.dataset.x){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 삭제?";toast("한 번 더 누르면 삭제됩니다");setTimeout(()=>{b.dataset.armed="";b.textContent="삭제"},2500);return}
       diaries=diaries.filter(x=>x.id!=b.dataset.x);saveDiaries();renderDiary();toast("삭제됨");return}
     if(b.dataset.s){const d=diaries.find(x=>x.id==b.dataset.s);curId=d.roundId;lsSet(LS_CUR,curId);
-      if(!relayUrl()){toast("설정 탭에 중계 주소를 먼저 넣어 주세요");return}
+      if(!needRelay())return;
       b.disabled=true;const o=b.textContent;b.textContent="보내는 중…";await autoSend();b.disabled=false;b.textContent=o;renderDiary()}
   };
 }
@@ -2484,8 +2487,10 @@ $("b-auto").onclick=autoSend;
 $("b-relaytest").onclick=relayTest;
 [["f-relay",LS_RELAY],["f-relaykey",LS_RKEY]].forEach(([id,k])=>{
   const el=$(id); el.value=(()=>{try{return localStorage.getItem(k)||""}catch(e){return ""}})();
-  el.onchange=e=>{const v=e.target.value.trim();try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(err){}toast("저장했습니다")};
+  el.onchange=e=>{const v=e.target.value.trim();try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(err){}toast("저장했습니다");paintKeyState()};
 });
+function paintKeyState(){const s=$("relaykey-state");if(s)s.textContent=relayKey()?"✔ 저장됨":"✘ 비어 있음 — 보고서 발송 불가"}
+paintKeyState();
 $("b-docshare").onclick=()=>sendDoc(true);
 $("f-mail").value=(()=>{try{return localStorage.getItem(LS_MAIL)||""}catch(e){return ""}})();
 $("f-mail").onchange=e=>{const v=e.target.value.trim();try{v?localStorage.setItem(LS_MAIL,v):localStorage.removeItem(LS_MAIL)}catch(err){}toast("받는 사람 저장: "+(v||MAIL_DEFAULT))};
